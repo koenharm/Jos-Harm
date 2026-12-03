@@ -1170,6 +1170,7 @@
     flex: 0 0 auto; font-family: 'League Spartan', sans-serif; font-size: 9.5px; text-transform: uppercase;
     letter-spacing: 0.1em; color: var(--smoke); padding-right: 2px;
   }
+  #calc-editor-panel, #calc-editor-panel * { overflow-anchor: none; }
   .calc-selected-block .calc-rows { gap: 0; }
   .calc-selected-row {
     display: grid; grid-template-columns: 1fr auto auto auto; gap: 10px; align-items: center;
@@ -12888,6 +12889,25 @@ function renderCalcSelected() {
     wrap.appendChild(row);
   });
 }
+// Houdt een element op dezelfde plek op het scherm terwijl er boven in de
+// calculatie iets bijkomt of verdwijnt (zoals "In deze calculatie"), zodat je
+// vinger of muis niet op een ander product belandt.
+function calcScroller(el) {
+  for (let n = el && el.parentElement; n && n !== document.body; n = n.parentElement) {
+    const oy = getComputedStyle(n).overflowY;
+    if ((oy === 'auto' || oy === 'scroll') && n.scrollHeight > n.clientHeight) return n;
+  }
+  return document.scrollingElement || document.documentElement;
+}
+function calcKeepInPlace(el, fn) {
+  if (!el || !el.isConnected) { fn(); return; }
+  const voor = el.getBoundingClientRect().top;
+  fn();
+  if (!el.isConnected) return;
+  const na = el.getBoundingClientRect().top;
+  const verschil = na - voor;
+  if (Math.abs(verschil) > 0.5) calcScroller(el).scrollTop += verschil;
+}
 function renderCalcCatalogSections() {
   const wrap = document.getElementById('calc-catalog-sections');
   wrap.innerHTML = '';
@@ -12944,10 +12964,10 @@ function renderCalcCatalogSections() {
         row.querySelector('.calc-row-total').textContent = fmtEUR(v * it.price);
         updateCalcTotals();
       };
-      input.addEventListener('input', () => apply(parseQty(input.value), false));
+      input.addEventListener('input', () => calcKeepInPlace(row, () => apply(parseQty(input.value), false)));
       input.addEventListener('blur', () => { input.value = fmtQty(parseQty(input.value)); });
       row.querySelectorAll('.calc-qty button').forEach(b => b.addEventListener('click', () => {
-        apply(parseQty(input.value) + parseFloat(b.dataset.step), true);
+        calcKeepInPlace(row, () => apply(parseQty(input.value) + parseFloat(b.dataset.step), true));
       }));
       rowsWrap.appendChild(row);
     });
