@@ -1060,9 +1060,9 @@
   .calc-row-qty:focus { outline: none; border-color: var(--ember); }
   .calc-row-total { font-family: 'League Spartan', sans-serif; font-size: 12.5px; font-weight: 600; text-align: right; }
   .calc-products { display: flex; flex-direction: column; gap: 8px; }
-  .calc-product-row { display: grid; grid-template-columns: 44px 1fr 104px 66px 104px 32px; gap: 8px; align-items: center; background: transparent; }
+  .calc-product-row { display: grid; grid-template-columns: 44px 1fr 104px 66px 104px 30px 32px; gap: 8px; align-items: center; background: transparent; }
   .calc-product-head {
-    display: grid; grid-template-columns: 44px 1fr 104px 66px 104px 32px; gap: 8px;
+    display: grid; grid-template-columns: 44px 1fr 104px 66px 104px 30px 32px; gap: 8px;
     font-family: 'League Spartan', sans-serif; font-size: 9.5px; letter-spacing: 0.1em;
     text-transform: uppercase; color: var(--smoke); margin-bottom: 4px;
   }
@@ -1081,6 +1081,23 @@
   .calc-drop-line { height: 2px; background: var(--ember); border-radius: 2px; margin: -1px 0; }
   .calc-product-row input { background: var(--soot); border: 1px solid var(--hairline); border-radius: 6px; padding: 8px 10px; color: var(--paper); font-family: inherit; font-size: 13px; }
   .calc-product-row input:focus { outline: none; border-color: var(--ember); }
+  /* Opties onder een haard (bijv. design binnenwerk, ontspiegeld glas) */
+  .calc-product-row.is-optie { padding-left: 30px; position: relative; }
+  .calc-product-row.is-optie::before { content: ''; position: absolute; left: 20px; top: -8px; bottom: 50%; width: 12px; border-left: 1.5px solid var(--hairline); border-bottom: 1.5px solid var(--hairline); border-bottom-left-radius: 6px; }
+  .calc-product-row.is-optie .calc-drag-handle { width: 34px; }
+  .calc-product-row.is-optie input { font-size: 12.5px; }
+  .cp-optie-tag { position: absolute; left: 76px; top: -7px; font-family: 'League Spartan', sans-serif; font-size: 8.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ember); background: var(--soot); padding: 0 4px; pointer-events: none; }
+  .cp-opt-toggle { width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; border-radius: 6px; border: 1px solid transparent; background: none; color: var(--smoke); cursor: pointer; padding: 0; }
+  .cp-opt-toggle:hover { color: var(--paper); border-color: var(--hairline); }
+  .cp-opt-toggle svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+  .calc-opt-foot { display: flex; align-items: center; gap: 10px; padding-left: 52px; margin-top: -4px; min-height: 28px; }
+  .calc-opt-add { background: none; border: 0; padding: 4px 0; font: inherit; font-family: 'League Spartan', sans-serif; font-size: 11.5px; letter-spacing: 0.03em; color: var(--smoke); cursor: pointer; }
+  .calc-opt-add:hover { color: var(--ember); }
+  .calc-opt-sum { margin-left: auto; margin-right: 38px; font-family: 'League Spartan', sans-serif; font-size: 11.5px; color: var(--smoke); }
+  .calc-opt-sum b { color: var(--brass); font-weight: 600; }
+  .psheet-table tr.psheet-opt td { padding-top: 6px; padding-bottom: 6px; font-size: 12.5px; color: #6b6b6b; }
+  .psheet-table tr.psheet-opt td:first-child { padding-left: 18px; }
+  .plist-table tr.plist-opt td:first-child { padding-left: 16px; color: #6b6b6b; }
   .calc-auto-row { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0 2px; color: var(--paper-dim); font-size: 11.5px; }
   .calc-grand { background: linear-gradient(180deg, #FBFAF8, #F1EBE1); border: 1px solid var(--hairline); border-radius: 10px; padding: 20px 22px; display: flex; align-items: center; justify-content: space-between; }
   .calc-grand-label { font-family: 'League Spartan', sans-serif; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--smoke); }
@@ -1248,8 +1265,8 @@
     .calc-row { grid-template-columns: 1fr 60px 144px 76px; font-size: 12px; }
     .calc-product-head { display: none; }
     .calc-product-row {
-      grid-template-columns: 46px 1fr 1fr 28px; gap: 6px;
-      grid-template-areas: "handle label label del" "handle excl vat vat" "handle incl incl incl";
+      grid-template-columns: 46px minmax(0, 1fr) minmax(0, 1fr) 30px 28px; gap: 6px;
+      grid-template-areas: "handle label label opt del" "handle excl vat vat vat" "handle incl incl incl incl";
       padding-bottom: 10px; border-bottom: 1px solid var(--hairline);
     }
     .calc-product-row .calc-drag-handle { grid-area: handle; align-self: start; }
@@ -1258,7 +1275,15 @@
     .calc-product-row .cp-vat { grid-area: vat; }
     .calc-product-row .cp-incl { grid-area: incl; }
     .calc-product-row .calc-card-del { grid-area: del; }
+    .calc-product-row .cp-opt-toggle { grid-area: opt; }
+    .calc-product-row input, .calc-product-row select { min-width: 0; width: 100%; box-sizing: border-box; }
     .calc-drag-handle { width: 46px; height: 48px; border-color: var(--hairline); background: var(--soot); }
+    .calc-product-row.is-optie { padding-left: 22px; }
+    .calc-product-row.is-optie::before { left: 10px; }
+    .calc-product-row.is-optie .calc-drag-handle { width: 36px; }
+    .cp-optie-tag { left: 62px; }
+    .calc-opt-foot { padding-left: 52px; margin-top: -2px; }
+    .calc-opt-sum { margin-right: 0; }
   }
 
   /* ---- Digitaal verzenden / print sheet ---- */
@@ -2981,7 +3006,7 @@
             <summary>Haard / model <span class="calc-section-sub" id="calc-sub-products">€ 0</span></summary>
             <div class="calc-rows">
               <div class="calc-product-head">
-                <span></span><span>Omschrijving</span><span>Prijs excl. btw</span><span>Btw</span><span>Incl. btw</span><span></span>
+                <span></span><span>Omschrijving</span><span>Prijs excl. btw</span><span>Btw</span><span>Incl. btw</span><span></span><span></span>
               </div>
               <div class="calc-products" id="calc-products"></div>
               <button class="btn btn-ghost btn-sm" id="calc-add-product-btn" style="align-self:flex-start; margin-top:8px">+ Regel toevoegen</button>
@@ -12290,7 +12315,7 @@ document.getElementById('calc-versions-btn').addEventListener('click', openCalcV
 document.getElementById('calc-versions-close').addEventListener('click', () => document.getElementById('calc-versions-backdrop').classList.remove('open'));
 function buildCalcSummaryText(calc) {
   const lines = [`Calculatie${(calc.title || '').trim() ? ' — ' + calc.title.trim() : ''}${calc.clientName ? ' — ' + calc.clientName : ''}`, ''];
-  calc.products.forEach(p => { if (p.label) lines.push(`${p.label}: ${fmtEUR(p.price)}`); });
+  calc.products.forEach(p => { if (p.label) lines.push(`${p.optie ? '  + optie: ' : ''}${p.label}: ${fmtEUR(p.price)}`); });
   CALC_CATALOG.forEach(section => {
     const qty = calc.qty[section.key] || {};
     const sectionLines = [];
@@ -12430,14 +12455,36 @@ function renderCalcProductsVat() {
   if (!s.incl && !s.excl) { el.textContent = ''; return; }
   el.innerHTML = 'Excl. btw ' + fmtEUR(s.excl) + '  \u00b7  btw ' + fmtEUR(s.btw) + '  \u00b7  incl. btw <b>' + fmtEUR(s.incl) + '</b>';
 }
+// Opties: een regel met optie:true hoort bij de dichtstbijzijnde gewone regel
+// erboven (de haard). Zo kun je per haard opties toevoegen, ook bij meerdere haarden.
+function calcProductBlocks(products) {
+  const blocks = [];
+  (products || []).forEach((p, i) => {
+    if (p.optie && blocks.length) blocks[blocks.length - 1].opties.push({ p, i });
+    else blocks.push({ main: { p, i }, opties: [] });
+  });
+  return blocks;
+}
+function calcOptieEnd(products, mainIdx) {
+  let j = mainIdx + 1;
+  while (j < products.length && products[j].optie) j++;
+  return j;
+}
+function calcBlockTotal(b) { return [b.main].concat(b.opties).reduce((t, x) => t + (parseFloat(x.p.price) || 0), 0); }
+const CP_ICON_OPT = '<svg viewBox="0 0 24 24"><path d="M6 4v9a3 3 0 0 0 3 3h10"/><path d="M15 12l4 4-4 4"/></svg>';
+const CP_ICON_LOS = '<svg viewBox="0 0 24 24"><path d="M19 20v-9a3 3 0 0 0-3-3H6"/><path d="M10 4L6 8l4 4"/></svg>';
 function renderCalcProducts() {
   const wrap = document.getElementById('calc-products');
   const calc = window.__editingCalc;
   wrap.innerHTML = '';
+  if (calc.products.length && calc.products[0].optie) delete calc.products[0].optie;
+  const blocks = calcProductBlocks(calc.products);
+  const footFor = {};
+  blocks.forEach(b => { footFor[b.opties.length ? b.opties[b.opties.length - 1].i : b.main.i] = b; });
   calc.products.forEach((p, i) => {
     normalizeCalcProduct(p);
     const row = document.createElement('div');
-    row.className = 'calc-product-row';
+    row.className = 'calc-product-row' + (p.optie ? ' is-optie' : '');
     row.dataset.idx = String(i);
     row.innerHTML = `
       <div class="calc-drag-handle" title="Sleep om de plaats te veranderen" aria-label="Regel verplaatsen"><svg viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg></div>
@@ -12445,8 +12492,22 @@ function renderCalcProducts() {
       <input class="cp-excl" type="number" step="0.01" inputmode="decimal" placeholder="Excl. btw" />
       <select class="cp-vat" title="Btw-tarief"></select>
       <input class="cp-incl" type="number" step="0.01" inputmode="decimal" placeholder="Incl. btw" />
+      <button type="button" class="cp-opt-toggle"></button>
       <div class="calc-card-del">&times;</div>
     `;
+    const optBtn = row.querySelector('.cp-opt-toggle');
+    if (p.optie) {
+      optBtn.innerHTML = CP_ICON_LOS;
+      optBtn.title = 'Maak hier weer een losse regel van';
+      row.querySelector('.cp-label').placeholder = 'Optie, bijv. ontspiegeld glas';
+      row.insertAdjacentHTML('beforeend', '<span class="cp-optie-tag">Optie</span>');
+    } else if (i > 0) {
+      optBtn.innerHTML = CP_ICON_OPT;
+      optBtn.title = 'Maak hier een optie van bij de regel erboven';
+    } else {
+      optBtn.style.visibility = 'hidden';
+      optBtn.tabIndex = -1;
+    }
     const handle = row.querySelector('.calc-drag-handle');
     const labelInput = row.querySelector('.cp-label');
     const exclInput = row.querySelector('.cp-excl');
@@ -12463,7 +12524,21 @@ function renderCalcProducts() {
       if (p.vat === r) o.selected = true;
       vatSel.appendChild(o);
     });
-    const after = () => { renderCalcProductsVat(); updateCalcTotals(); };
+    const after = () => { renderCalcProductsVat(); updateCalcOptSums(); updateCalcTotals(); };
+    optBtn.addEventListener('click', () => {
+      if (p.optie) {
+        // Losmaken: de regel komt direct onder de laatste optie van zijn haard.
+        delete p.optie;
+        calc.products.splice(i, 1);
+        let main = i - 1;
+        while (main > 0 && calc.products[main].optie) main--;
+        calc.products.splice(calcOptieEnd(calc.products, main), 0, p);
+      } else if (i > 0) {
+        p.optie = true;
+      }
+      renderCalcProducts();
+      after();
+    });
     labelInput.addEventListener('input', () => { p.label = labelInput.value; });
     exclInput.addEventListener('input', () => {
       p.priceExcl = round2(exclInput.value);
@@ -12483,11 +12558,67 @@ function renderCalcProducts() {
       inclInput.value = p.price ? p.price.toFixed(2) : '';
       after();
     });
-    delBtn.addEventListener('click', () => { calc.products.splice(i, 1); renderCalcProducts(); after(); });
+    delBtn.addEventListener('click', () => {
+      let n = 1;
+      if (!p.optie) {
+        const eigen = calcOptieEnd(calc.products, i) - i - 1;
+        if (eigen > 0) {
+          if (!confirm('\u201c' + (p.label || 'Deze regel') + '\u201d heeft ' + eigen + (eigen === 1 ? ' optie' : ' opties') + '. Die worden ook verwijderd. Doorgaan?')) return;
+          n += eigen;
+        }
+      }
+      calc.products.splice(i, n);
+      renderCalcProducts();
+      after();
+    });
     handle.addEventListener('pointerdown', (e) => startProductDrag(e, row, wrap));
     wrap.appendChild(row);
+    const b = footFor[i];
+    if (b) {
+      const foot = document.createElement('div');
+      foot.className = 'calc-opt-foot';
+      const add = document.createElement('button');
+      add.type = 'button';
+      add.className = 'calc-opt-add';
+      add.textContent = '+ Optie toevoegen';
+      add.title = 'Optie toevoegen aan \u201c' + (b.main.p.label || 'deze regel') + '\u201d';
+      add.addEventListener('click', () => {
+        const at = calcOptieEnd(calc.products, b.main.i);
+        calc.products.splice(at, 0, { label: '', price: 0, optie: true });
+        renderCalcProducts();
+        renderCalcProductsVat();
+        updateCalcTotals();
+        const nieuw = wrap.querySelector('.calc-product-row[data-idx="' + at + '"]');
+        if (nieuw) {
+          nieuw.classList.add('opening');
+          setTimeout(() => nieuw.classList.remove('opening'), 300);
+          const inp = nieuw.querySelector('.cp-label');
+          if (inp) inp.focus();
+        }
+      });
+      foot.appendChild(add);
+      if (b.opties.length) {
+        const sum = document.createElement('div');
+        sum.className = 'calc-opt-sum';
+        sum.innerHTML = 'Incl. opties <b>' + fmtEUR(calcBlockTotal(b)) + '</b>';
+        foot.appendChild(sum);
+      }
+      wrap.appendChild(foot);
+    }
   });
   renderCalcProductsVat();
+}
+function updateCalcOptSums() {
+  const calc = window.__editingCalc;
+  const wrap = document.getElementById('calc-products');
+  if (!calc || !wrap) return;
+  const sums = wrap.querySelectorAll('.calc-opt-sum b');
+  let k = 0;
+  calcProductBlocks(calc.products).forEach(b => {
+    if (!b.opties.length) return;
+    const el = sums[k++];
+    if (el) el.textContent = fmtEUR(calcBlockTotal(b));
+  });
 }
 function startProductDrag(e, row, wrap) {
   if (e.button !== undefined && e.button !== 0) return;
@@ -12516,8 +12647,18 @@ function startProductDrag(e, row, wrap) {
     wrap.classList.remove('reflowing');
     if (marker.parentNode) wrap.insertBefore(row, marker);
     marker.remove();
-    const order = [...wrap.children].map(el => parseInt(el.dataset.idx, 10)).filter(n => !isNaN(n));
+    let order = [...wrap.children].map(el => parseInt(el.dataset.idx, 10)).filter(n => !isNaN(n));
     const orig = calc.products.slice();
+    const sleep = parseInt(row.dataset.idx, 10);
+    if (orig[sleep] && !orig[sleep].optie) {
+      // Een haard neemt zijn opties mee.
+      const mee = [];
+      for (let j = sleep + 1; j < orig.length && orig[j].optie; j++) mee.push(j);
+      if (mee.length) {
+        order = order.filter(n => mee.indexOf(n) < 0);
+        order.splice(order.indexOf(sleep) + 1, 0, ...mee);
+      }
+    }
     calc.products = order.map(idx => orig[idx]).filter(Boolean);
     renderCalcProducts();
     updateCalcTotals();
@@ -13423,7 +13564,7 @@ function fillPsheetPreview(calc, open) {
   document.getElementById('psheet-client-email-wrap').style.display = email ? '' : 'none';
   let rows = '';
   let mat = '';
-  (calc.products || []).forEach(p => { if (p.label && p.price) mat += `<tr><td>${p.label}</td><td>${fmtEUR(p.price)}</td></tr>`; });
+  (calc.products || []).forEach(p => { if (p.label && p.price) mat += p.optie ? `<tr class="psheet-opt"><td>+ ${p.label}</td><td>${fmtEUR(p.price)}</td></tr>` : `<tr><td>${p.label}</td><td>${fmtEUR(p.price)}</td></tr>`; });
   let werk = '';
   CALC_CATALOG.forEach(section => {
     let t = calcSectionTotal(calc, section.key);
@@ -13455,11 +13596,25 @@ function fillPsheetPreview(calc, open) {
 document.getElementById('calc-send-btn').addEventListener('click', () => {
   fillPsheetPreview(window.__editingCalc, true);
 });
+// Een haard met opties krijgt een eigen kopje met de haard en zijn opties; losse
+// regels komen daarna samen onder "Losse posten" (of "Haard en losse posten").
+function calcProductGroupsForOutput(calc) {
+  const los = [], metOpties = [];
+  const geldig = x => x.p.label && x.p.price;
+  calcProductBlocks(calc.products).forEach((b, n) => {
+    const opties = b.opties.filter(geldig);
+    if (!opties.length) { if (geldig(b.main)) los.push({ label: b.main.p.label, unit: parseFloat(b.main.p.price) || 0 }); return; }
+    const items = [];
+    if (geldig(b.main)) items.push({ label: b.main.p.label, unit: parseFloat(b.main.p.price) || 0 });
+    opties.forEach(x => items.push({ label: 'Optie: ' + x.p.label, unit: parseFloat(x.p.price) || 0, optie: true }));
+    metOpties.push({ key: 'haard' + n, label: (b.main.p.label || 'Haard').trim(), items });
+  });
+  if (los.length) metOpties.push({ key: 'eigen', label: metOpties.length ? 'Losse posten' : 'Haard en losse posten', items: los });
+  return metOpties;
+}
 function collectCalcProductLines(calc) {
   const groups = [];
-  const eigen = (calc.products || []).filter(p => p.label && p.price)
-    .map(p => ({ label: p.label, qty: 1, unit: parseFloat(p.price) || 0, total: parseFloat(p.price) || 0 }));
-  if (eigen.length) groups.push({ label: 'Haard en losse posten', items: eigen });
+  calcProductGroupsForOutput(calc).forEach(g => groups.push({ label: g.label, items: g.items.map(it => ({ label: it.label, qty: 1, unit: it.unit, total: it.unit, optie: it.optie })) }));
   CALC_CATALOG.forEach(section => {
     const qty = (calc.qty && calc.qty[section.key]) || {};
     const items = section.items.filter(it => it.key && (parseFloat(qty[it.key]) || 0) > 0)
@@ -13483,7 +13638,7 @@ function fillPlistPreview(calc, open) {
     rows += '<tr class="plist-group"><td colspan="4">' + g.label + '</td></tr>';
     g.items.forEach(it => {
       count++;
-      rows += '<tr><td>' + it.label + '</td><td class="num">' + (Math.round(it.qty * 100) / 100).toLocaleString('nl-NL') + '</td><td class="num">' + fmtEUR(it.unit) + '</td><td class="num">' + fmtEUR(it.total) + '</td></tr>';
+      rows += '<tr' + (it.optie ? ' class="plist-opt"' : '') + '><td>' + it.label + '</td><td class="num">' + (Math.round(it.qty * 100) / 100).toLocaleString('nl-NL') + '</td><td class="num">' + fmtEUR(it.unit) + '</td><td class="num">' + fmtEUR(it.total) + '</td></tr>';
     });
   });
   if (!rows) rows = '<tr><td colspan="4">Nog geen producten in deze calculatie.</td></tr>';
@@ -13533,9 +13688,7 @@ function simarPrices(unit) {
 }
 function simarGroups(calc) {
   const artikelen = [], installatie = [];
-  const eigen = (calc.products || []).filter(p => p.label && p.price)
-    .map(p => ({ label: p.label, qty: 1, unit: parseFloat(p.price) || 0 }));
-  if (eigen.length) artikelen.push({ key: 'eigen', label: 'Haard en losse posten', items: eigen });
+  calcProductGroupsForOutput(calc).forEach(g => artikelen.push({ key: g.key, label: g.label, items: g.items.map(it => ({ label: it.label, qty: 1, unit: it.unit })) }));
   CALC_CATALOG.forEach(section => {
     const qty = (calc.qty && calc.qty[section.key]) || {};
     const items = section.items.filter(it => it.key && (parseFloat(qty[it.key]) || 0) > 0)
@@ -13574,7 +13727,7 @@ function simarLines(calc) {
   return out;
 }
 function simarProducts(calc) { return (calc.products || []).filter(p => p.label && p.price).map(p => p.label.trim()); }
-function simarMainProduct(calc) { return simarProducts(calc).find(l => !SIMAR_ACCESSORY.test(l) && !/^haard \/ model$/i.test(l)) || ''; }
+function simarMainProduct(calc) { return (calc.products || []).filter(p => p.label && p.price && !p.optie).map(p => p.label.trim()).find(l => !SIMAR_ACCESSORY.test(l) && !/^haard \/ model$/i.test(l)) || ''; }
 function simarSplitBrand(label) {
   const l = String(label || '').trim();
   if (!l) return { fabrikaat: '', model: '' };
