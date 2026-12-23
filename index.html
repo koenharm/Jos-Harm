@@ -5,7 +5,7 @@
 <meta name="omelette-owns-print">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>Werkplaats</title>
-<script>(function(){ try { if (window.name === 'jh-calc-only' || /calc-only/.test(location.hash) || /[?&]app=calc/.test(location.search) || (window.top !== window.self && /calculatie\.html/.test(window.parent.location.pathname))) { window.name = 'jh-calc-only'; document.documentElement.classList.add('calc-only'); } } catch (e) {} })();</script>
+<script>(function(){ try { if (window.name === 'jh-calc-only' || /calc-only/.test(location.hash) || /[?&]app=calc/.test(location.search) || (window.top !== window.self && /calculatie\.html/.test(window.parent.location.pathname))) { window.name = 'jh-calc-only'; document.documentElement.classList.add('calc-only'); } if (/[?&]weergave=1/.test(location.search)) document.documentElement.classList.add('hf-lezen'); } catch (e) {} })();</script>
 
 <!-- Cloud-sync (Firebase Realtime Database) — zorgt dat telefoon en computer dezelfde data zien -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -1004,6 +1004,18 @@
   .hf-card-open { background: none; border: 0; padding: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
   .hf-card-open .fireplace-card-brand { margin: 0; font-size: 12px; color: #6B6459; }
   .hf-card-open .fireplace-card-title { font-size: 16px; }
+  html.hf-lezen .hf-beheer, html.hf-lezen .hf-drop, html.hf-lezen #fireplace-save-btn, html.hf-lezen #fireplace-delete-btn { display: none !important; }
+  .hf-lees { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 16px; margin: 0 0 6px; }
+  .hf-lees div { min-width: 0; }
+  .hf-lees dt { font-size: 12px; color: #6B6459; }
+  .hf-lees dd { margin: 2px 0 0; font-size: 14.5px; font-weight: 600; overflow-wrap: anywhere; }
+  .hf-lees .breed { grid-column: 1 / -1; }
+  .hf-lees .breed dd { font-weight: 400; line-height: 1.5; }
+  @media (max-width: 760px) { .hf-lees { grid-template-columns: 1fr 1fr; } }
+  .calc-tabs { display: none; }
+  html.calc-only .calc-tabs { display: flex; gap: 4px; margin-bottom: 22px; border-bottom: 1px solid var(--hairline); }
+  .calc-tabs button { background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; padding: 11px 14px; min-height: 44px; font: inherit; font-size: 14.5px; font-weight: 600; color: #6B6459; cursor: pointer; }
+  .calc-tabs button[aria-current="page"] { color: var(--paper); border-bottom-color: var(--ember-dim); }
   .fireplace-card { overflow: hidden; }
   .hf-foto { position: relative; margin: -15px -16px 2px; aspect-ratio: 3 / 2; background: var(--panel-raised); }
   .hf-foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -2918,7 +2930,7 @@
           <div class="view-title">Haardendatabase</div>
           <div class="view-desc">Je assortiment met alle technische gegevens. Zoek hier wat bij een klant past en zet het direct in een calculatie.</div>
         </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap">
+        <div class="hf-beheer" style="display:flex; gap:8px; flex-wrap:wrap">
           <button class="btn" id="hf-export-btn">Exporteren</button>
           <button class="btn" id="add-fireplace-btn">+ Zelf invullen</button>
         </div>
@@ -3951,6 +3963,18 @@ try {
   }
 } catch (e) { console.error('Firebase init mislukt', e); }
 
+// ---------- Alleen kijken ----------
+// Deze gebruikers zien de haardendatabase, maar kunnen er niets in wijzigen.
+// Zelfde lijst staat in database.rules.json: die regels dwingen het echt af.
+// Zelf zien hoe dat eruitziet? Open index.html?weergave=1
+const HF_ALLEEN_LEZEN = ['jeroen@josharm.nl'];
+function hfLezer() {
+  if (/[?&]weergave=1/.test(location.search)) return true;
+  const u = fbReady && window.firebase && firebase.auth ? firebase.auth().currentUser : null;
+  return !!(u && HF_ALLEEN_LEZEN.includes(String(u.email || '').toLowerCase()));
+}
+function magNietSchrijven(key) { return key === 'fireplace-catalog' && hfLezer(); }
+
 // ---------- Inloggen ----------
 // Eén keer inloggen per apparaat: Firebase onthoudt de sessie (ook in de
 // beginschermapp op iPhone/iPad). Zonder inlog geven de databaseregels geen toegang.
@@ -3995,6 +4019,7 @@ const authReady = new Promise((resolve) => {
     } catch (e) { toonFout(foutTekst(e)); }
   });
   firebase.auth().onAuthStateChanged((user) => {
+    document.documentElement.classList.toggle('hf-lezen', hfLezer());
     const rij = document.getElementById('sidebar-user');
     if (user) {
       loginScreen.classList.remove('open');
@@ -4207,7 +4232,7 @@ function listenRemote(key, onChange) {
     // wijzigingen van een ander apparaat weggegooid worden.
     if (val === lastKnown[key]) { if (guarded(key)) dataLoadOk[key] = true; return; }
     if (pendingWrite[key]) return;
-    const m = mergeJson(key, val);
+    const m = magNietSchrijven(key) ? { value: val, localOnly: 0 } : mergeJson(key, val);
     if (guarded(key)) { lastKnown[key] = m.value; dataLoadOk[key] = true; }
     onChange(m.value);
     // Had dit apparaat items die elders nog niet stonden? Terugsturen, zodat
@@ -4273,6 +4298,7 @@ function itemCount(json) {
   } catch (e) { return -1; }
 }
 async function writeHistory(key, prevValue, force) {
+  if (magNietSchrijven(key)) return;
   if (!guarded(key) || typeof prevValue !== 'string' || !prevValue) return;
   const now = Date.now();
   if (!force && now - (lastHistAt[key] || 0) < 90000) return;
@@ -4416,6 +4442,7 @@ async function loadJson(key, fallback) {
 }
 async function storageSet(key, value, opts) {
   opts = opts || {};
+  if (magNietSchrijven(key)) throw new Error('je kunt de haardendatabase alleen bekijken');
   if (guarded(key)) {
     if (dataLoadOk[key] !== true) {
       showDataWarning('Opslaan geblokkeerd: \u201c' + dataName(key) + '\u201d is bij het openen niet goed geladen. Sluit de app en open hem opnieuw met internet, dan blijft alles behouden.');
@@ -4587,7 +4614,7 @@ function setupRealtimeSync() {
   // tussentijd sliep nooit met oude gegevens verder werkt.
   fbOnlineWatchers.push((on) => {
     if (!on || !fbEverOnline || fbDenied) return;
-    Object.keys(DATA_KEYS).forEach(k => {
+    Object.keys(DATA_KEYS).filter(k => !magNietSchrijven(k)).forEach(k => {
       fbDb.ref('werkplaats/' + k).once('value').then(s => {
         const v = s.val();
         if (typeof v === 'string' && v !== lastKnown[k]) fbDb.ref('werkplaats/' + k).set(mergeJson(k, v).value).catch(() => {});
@@ -4669,6 +4696,11 @@ async function saveCalculations() {
   }
 }
 async function saveFireplaces() {
+  if (hfLezer()) {
+    try { fireplaces = hfMigreer(JSON.parse(lastKnown['fireplace-catalog'] || '[]')); } catch (e) {}
+    renderFireplaces();
+    return;
+  }
   setSaveStatus('saving', 'Opslaan…');
   pendingSaveCount++;
   try {
@@ -11468,6 +11500,17 @@ function hfFormHtml(f, pre) {
   });
   return uit + '</div>';
 }
+// Alleen kijken: dezelfde gegevens, zonder invulvelden. Lege velden laten we weg.
+function hfLeesHtml(f) {
+  let uit = '', groep = '';
+  HF_FIELDS.forEach(d => {
+    if (hfLeeg(f[d.k]) || ['brand', 'name', 'bron', 'foto'].includes(d.k)) return;
+    if (d.g !== groep) { uit += (groep ? '</dl>' : '') + '<div class="hf-groep">' + d.g + '</div><dl class="hf-lees">'; groep = d.g; }
+    const v = d.u === '€' ? '€ ' + hfNl(f[d.k]) : (d.num ? hfNl(f[d.k]) : f[d.k]) + (d.u && !(d.k === 'kanaal' && !/^[\d/ ]+$/.test(f[d.k])) ? ' ' + d.u : '');
+    uit += '<div class="' + (d.g === 'Tekst' ? 'breed' : '') + '"><dt>' + hfEsc(d.l) + ((f.twijfel || []).includes(d.k) ? ' · nog niet gecontroleerd' : '') + '</dt><dd>' + hfEsc(v) + '</dd></div>';
+  });
+  return uit + (groep ? '</dl>' : '');
+}
 function hfFormLees(root) {
   const o = {};
   root.querySelectorAll('[data-k]').forEach(el => {
@@ -11481,7 +11524,11 @@ function openFireplaceModal(id) {
   editingFireplaceId = id;
   const f = id ? fireplaces.find(x => x.id === id) : null;
   document.getElementById('fireplace-modal-title').textContent = f ? 'Haard bewerken' : 'Nieuwe haard';
-  document.getElementById('hf-modal-form').innerHTML = hfFormHtml(f || {}, 'ff-');
+  const lezen = hfLezer();
+  if (lezen && !f) return;
+  if (lezen) document.getElementById('fireplace-modal-title').textContent = hfVol(f);
+  document.getElementById('fireplace-cancel-btn').textContent = lezen ? 'Sluiten' : 'Annuleren';
+  document.getElementById('hf-modal-form').innerHTML = lezen ? hfLeesHtml(f) : hfFormHtml(f || {}, 'ff-');
   const fotoVak = document.getElementById('hf-modal-foto'), foto = f && hfFoto(f);
   fotoVak.innerHTML = f ? (foto ? '<img alt="' + hfEsc(hfVol(f)) + '" src="' + hfEsc(foto) + '">' + (hfFotoNoot(f) ? '<p>' + hfEsc(hfFotoNoot(f)) + '</p>' : '') : '') + hfLinkHtml(f, true) : '';
   const fotoImg = fotoVak.querySelector('img');
@@ -11497,6 +11544,7 @@ document.getElementById('add-fireplace-btn').addEventListener('click', () => ope
 document.getElementById('fireplace-modal-close').addEventListener('click', closeFireplaceModal);
 document.getElementById('fireplace-cancel-btn').addEventListener('click', closeFireplaceModal);
 document.getElementById('fireplace-save-btn').addEventListener('click', async () => {
+  if (hfLezer()) return;
   const data = hfFormLees(document.getElementById('hf-modal-form'));
   if (!data.name) { document.getElementById('ff-name').focus(); return; }
   data.updatedAt = Date.now();
@@ -11509,6 +11557,7 @@ document.getElementById('fireplace-save-btn').addEventListener('click', async ()
   await saveFireplaces();
 });
 document.getElementById('fireplace-delete-btn').addEventListener('click', async () => {
+  if (hfLezer()) return;
   const f = fireplaces.find(x => x.id === editingFireplaceId);
   if (!f || !confirm('“' + hfVol(f) + '” verwijderen? Je kunt hem 30 dagen terugzetten via Herstel.')) return;
   pushTrash('haard', hfVol(f), f);
@@ -14098,6 +14147,18 @@ document.getElementById('calc-client-name').addEventListener('input', (e) => {
 document.getElementById('calc-date').addEventListener('change', (e) => { window.__editingCalc.date = e.target.value; });
 if (document.documentElement.classList.contains('calc-only')) {
   document.title = 'Calculatie — Jos Harm';
+  // De losse calculatie-app heeft geen menu: twee tabbladen bovenaan.
+  const tabs = document.createElement('nav');
+  tabs.className = 'calc-tabs'; tabs.setAttribute('aria-label', 'Onderdelen');
+  [['calculatie', 'Calculatie'], ['haarden', 'Haardendatabase']].forEach(([view, label]) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = label; b.dataset.tab = view;
+    b.addEventListener('click', () => { if (b.getAttribute('aria-current') !== 'page') document.querySelector('.nav-item[data-view="' + view + '"]').click(); });
+    tabs.appendChild(b);
+  });
+  document.querySelector('.main').prepend(tabs);
+  const markeer = (view) => tabs.querySelectorAll('button').forEach(b => { if (b.dataset.tab === view) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  document.querySelectorAll('.nav-item').forEach(n => n.addEventListener('click', () => markeer(n.dataset.view)));
   setTimeout(() => { const nav = document.querySelector('.nav-item[data-view="calculatie"]'); if (nav) nav.click(); }, 0);
 }
 document.getElementById('calc-title').addEventListener('input', (e) => {
@@ -14808,7 +14869,7 @@ async function renderRecover() {
   tblock.className = 'rec-block';
   tblock.innerHTML = '<div class="rec-block-title">Prullenbak</div><div class="rec-block-desc">Verwijderde post-its, notities en haarden blijven hier 30 dagen staan.</div>';
   if (!trash.length) tblock.insertAdjacentHTML('beforeend', '<div class="rec-empty">Prullenbak is leeg.</div>');
-  trash.slice(0, 25).forEach(e => {
+  trash.filter(e => e.kind !== 'haard' || !hfLezer()).slice(0, 25).forEach(e => {
     tblock.appendChild(recRow(e.label || e.kind, e.kind + ' \u2014 verwijderd ' + recWhen(e.t), [['Terugzetten', async () => {
       if (e.kind === 'taak') { tasks.unshift(e.item); await saveTasks(); renderTasks(); renderBoard(); }
       else if (e.kind === 'haard') { e.item.updatedAt = Date.now(); trash = trash.filter(x => x.id !== e.id); fireplaces.unshift(e.item); await saveFireplaces(); renderFireplaces(); }
@@ -14852,7 +14913,7 @@ async function renderRecover() {
     if (!file) return;
     try {
       const parsed = JSON.parse(await file.text());
-      const keys = Object.keys(parsed.data || {});
+      const keys = Object.keys(parsed.data || {}).filter(k => !magNietSchrijven(k));
       if (!keys.length) throw new Error('geen gegevens in dit bestand');
       if (!confirm('Alles uit deze back-up van ' + recWhen(parsed.t) + ' terugzetten? Dit overschrijft ' + keys.length + ' onderdelen.')) return;
       for (const k of keys) {
@@ -14908,7 +14969,7 @@ async function renderRecover() {
   scan.appendChild(scanBtn);
   body.insertBefore(scan, vblock.nextSibling);
 
-  const perKey = await Promise.all(Object.keys(DATA_KEYS).map(async k => ({ k, list: await collectRecoverySources(k) })));
+  const perKey = await Promise.all(Object.keys(DATA_KEYS).filter(k => !magNietSchrijven(k)).map(async k => ({ k, list: await collectRecoverySources(k) })));
   vblock.querySelector('.rec-empty').remove();
   let gevonden = 0;
   perKey.forEach(({ k, list }) => {
