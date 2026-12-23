@@ -1005,8 +1005,8 @@
   .hf-card-open .fireplace-card-brand { margin: 0; font-size: 12px; color: #6B6459; }
   .hf-card-open .fireplace-card-title { font-size: 16px; }
   .fireplace-card { overflow: hidden; }
-  .hf-foto { margin: -15px -16px 2px; aspect-ratio: 3 / 2; background: var(--panel-raised); }
-  .hf-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .hf-foto { position: relative; margin: -15px -16px 2px; aspect-ratio: 3 / 2; background: var(--panel-raised); }
+  .hf-foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
   .hf-link { font-size: 12.5px; color: #7D5F38; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; align-self: flex-start; padding: 4px 0; }
   .hf-modal-foto { margin-bottom: 18px; }
   .hf-modal-foto img { width: 100%; max-height: 380px; object-fit: cover; border-radius: 8px; display: block; margin-bottom: 12px; }
@@ -11268,9 +11268,9 @@ const hfLeeg = v => v === '' || v === null || v === undefined;
 const hfNl = n => Number(n).toLocaleString('nl-NL', { maximumFractionDigits: 2 });
 const hfVol = f => [f.brand, f.name].filter(Boolean).join(' ') || 'Naamloos';
 
-// Foto's staan in de map fotos/ op GitHub, niet in Firebase. fotos/lijst.json
-// zegt welke foto bij welke haard hoort (sleutel = hfSleutel).
-let hfFotos = {};
+// Foto's staan in de map fotos/ op GitHub, niet in Firebase. Deze lijst zegt
+// welke foto bij welke haard hoort (sleutel = hfSleutel).
+const hfFotos = {"_versie":1,"kalfire|e55":"kalfire/e-55.webp","kalfire|e65":"kalfire/e-65.webp","kalfire|e125-37c":"kalfire/e125-37c.webp","kalfire|e125-37f":"kalfire/e125-37f.webp","kalfire|e125-37s":"kalfire/e125-37s.webp","kalfire|e155-37c":"kalfire/e155-37c.webp","kalfire|e155-37f":"kalfire/e155-37f.webp","kalfire|e155-37s":"kalfire/e155-37s.webp","kalfire|e65-37c":"kalfire/e65-37c.webp","kalfire|e65-37f":"kalfire/e65-37f.webp","kalfire|e65-37s":"kalfire/e65-37s.webp","kalfire|e75-37c":"kalfire/e75-37c.webp","kalfire|e75-37f":"kalfire/e75-37f.webp","kalfire|e75-37s":"kalfire/e75-37s.webp","kalfire|g100-41f":"kalfire/g100-41f.webp","kalfire|g105-37c":"kalfire/g105-37c.webp","kalfire|g110-37s":"kalfire/g110-37s.webp","kalfire|g120-41f":"kalfire/g120-41f.webp","kalfire|g125-37c":"kalfire/g125-37c.webp","kalfire|g130-37s":"kalfire/g130-37s.webp","kalfire|g160-41f":"kalfire/g160-41f.webp","kalfire|g165-37c":"kalfire/g165-37c.webp","kalfire|g170-37s":"kalfire/g170-37s.webp","kalfire|g60-48f":"kalfire/g60-48f.webp","kalfire|g65-44c":"kalfire/g65-44c.webp","kalfire|g70-44s":"kalfire/g70-44s.webp","kalfire|g80-48f":"kalfire/g80-48f.webp","kalfire|g85-44c":"kalfire/g85-44c.webp","kalfire|g90-44s":"kalfire/g90-44s.webp","kalfire|gi105-59f":"kalfire/gi105-59f.webp","kalfire|gi105-79f":"kalfire/gi105-79f.webp","kalfire|gi110-55c":"kalfire/gi110-55c.webp","kalfire|gi110-75c":"kalfire/gi110-75c.webp","kalfire|gi115-55s":"kalfire/gi115-55s.webp","kalfire|gi115-75s":"kalfire/gi115-75s.webp","kalfire|gi75-59f":"kalfire/gi75-59f.webp","kalfire|gi80-140t":"kalfire/gi80-140t.webp","kalfire|gi80-55c":"kalfire/gi80-55c.webp","kalfire|gi85-55s":"kalfire/gi85-55s.webp","kalfire|gp105-59f":"kalfire/gp105-59f.webp","kalfire|gp105-79f":"kalfire/gp105-79f.webp","kalfire|gp110-55c":"kalfire/gp110-55c.webp","kalfire|gp110-59t":"kalfire/gp110-59t.webp","kalfire|gp110-75c":"kalfire/gp110-75c.webp","kalfire|gp110-79t":"kalfire/gp110-79t.webp","kalfire|gp115-55r":"kalfire/gp115-55r.webp","kalfire|gp115-55s":"kalfire/gp115-55s.webp","kalfire|gp115-75r":"kalfire/gp115-75r.webp","kalfire|gp115-75s":"kalfire/gp115-75s.webp","kalfire|gp60-59f":"kalfire/gp60-59f.webp","kalfire|gp60-79f":"kalfire/gp60-79f.webp","kalfire|gp65-55c":"kalfire/gp65-55c.webp","kalfire|gp65-75c":"kalfire/gp65-75c.webp","kalfire|gp70-55s":"kalfire/gp70-55s.webp","kalfire|gp70-75s":"kalfire/gp70-75s.webp","kalfire|gp75-59f":"kalfire/gp75-59f.webp","kalfire|gp80-54t":"kalfire/gp80-54t.webp","kalfire|gp80-55c":"kalfire/gp80-55c.webp","kalfire|gp85-50r":"kalfire/gp85-50r.webp","kalfire|gp85-55s":"kalfire/gp85-55s.webp","kalfire|eone100f":"kalfire/e-one-100f.webp","kalfire|eone100s":"kalfire/e-one-100s.webp","kalfire|eone130c":"kalfire/e-one-130c.webp","kalfire|eone130f":"kalfire/e-one-130f.webp","kalfire|eone130s":"kalfire/e-one-130s.webp","kalfire|eone160f":"kalfire/e-one-160f.webp","kalfire|eone160s":"kalfire/e-one-160s.webp","kalfire|eone190f":"kalfire/e-one-190f.webp","kalfire|eone190s":"kalfire/e-one-190s.webp","kalfire|w100-61f":"kalfire/w100-61f.webp","kalfire|w105-47f":"kalfire/w105-47f.webp","kalfire|w45-48f":"kalfire/w45-48f.webp","kalfire|w53-50r":"kalfire/w53-50r.webp","kalfire|w60-51f":"kalfire/w60-51f.webp","kalfire|w65-38c":"kalfire/w65-38c.webp","kalfire|w66-48s":"kalfire/w66-48s.webp","kalfire|w70-33f":"kalfire/w70-33f.webp","kalfire|w71-62f":"kalfire/w71-62f.webp","kalfire|w80-52t":"kalfire/w80-52t.webp","kalfire|w85-40f":"kalfire/w85-40f.webp","kalfire|w90-47c":"kalfire/w90-47c.webp","kalfire|w90-47s":"kalfire/w90-47s.webp","kalfire|gi80-140f":"kalfire/gi80-140f.webp","kalfire|gi85-140r":"kalfire/gi85-140r.webp"};
 function hfFoto(f) {
   if (/^https:\/\//i.test(f.foto || '')) return f.foto;
   const p = hfFotos[hfSleutel(f)];
@@ -11284,7 +11284,6 @@ function hfLinkHtml(f, knop) {
   const u = hfLink(f);
   return u ? '<a class="' + (knop ? 'btn btn-sm' : 'hf-link') + '" href="' + hfEsc(u) + '" target="_blank" rel="noopener noreferrer">Bekijk op de website ↗</a>' : '';
 }
-fetch('./fotos/lijst.json').then(r => (r.ok ? r.json() : {})).then(l => { hfFotos = l || {}; renderFireplaces(); }).catch(() => {});
 
 // "7,5 kW" -> 7.5, "€ 3.495,-" -> 3495, "1.250" -> 1250
 function hfNum(v) {
