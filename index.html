@@ -1004,6 +1004,13 @@
   .hf-card-open { background: none; border: 0; padding: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
   .hf-card-open .fireplace-card-brand { margin: 0; font-size: 12px; color: #6B6459; }
   .hf-card-open .fireplace-card-title { font-size: 16px; }
+  .fireplace-card { overflow: hidden; }
+  .hf-foto { margin: -15px -16px 2px; aspect-ratio: 3 / 2; background: var(--panel-raised); }
+  .hf-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .hf-link { font-size: 12.5px; color: #7D5F38; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; align-self: flex-start; padding: 4px 0; }
+  .hf-modal-foto { margin-bottom: 18px; }
+  .hf-modal-foto img { width: 100%; max-height: 380px; object-fit: cover; border-radius: 8px; display: block; margin-bottom: 12px; }
+  .hf-modal-foto:empty { display: none; }
   .hf-specs { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 14px; border-top: 1px solid var(--hairline); padding-top: 9px; }
   .hf-spec { min-width: 0; }
   .hf-spec span { display: block; font-size: 11px; color: #6B6459; }
@@ -3483,6 +3490,7 @@
       <h2 id="fireplace-modal-title">Nieuwe haard</h2>
       <div class="modal-close" id="fireplace-modal-close">&times;</div>
     </div>
+    <div class="hf-modal-foto" id="hf-modal-foto"></div>
     <div id="hf-modal-form"></div>
     <div class="modal-actions">
       <button class="btn btn-danger btn-ghost" id="fireplace-delete-btn" style="display:none">Verwijderen</button>
@@ -11246,7 +11254,8 @@ const HF_FIELDS = [
   { k: 'keur', l: 'Keurmerken', g: 'Tekst', ph: 'bijv. Ecodesign 2022' },
   { k: 'opties', l: 'Opties', g: 'Tekst', ph: 'bijv. ontspiegeld glas, convectieset' },
   { k: 'description', l: 'Omschrijving', g: 'Tekst', area: 1, ai: 'eigen samenvatting in het Nederlands, max. 45 woorden: stijl, afwerking, bijzonderheden' },
-  { k: 'bron', l: 'Bron', g: 'Tekst', noAi: 1, ph: 'brochure en pagina' },
+  { k: 'bron', l: 'Bron', g: 'Tekst', noAi: 1, ph: 'brochure en pagina, of link naar de productpagina' },
+  { k: 'foto', l: 'Eigen fotolink (alleen nodig als er geen foto is)', g: 'Tekst', noAi: 1, ph: 'https://…' },
 ];
 const HF_BY = {}; HF_FIELDS.forEach(f => { HF_BY[f.k] = f; });
 const HF_LABEL = f => f.l + (f.u ? ' (' + f.u + ')' : '');
@@ -11258,6 +11267,24 @@ const hfEsc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '
 const hfLeeg = v => v === '' || v === null || v === undefined;
 const hfNl = n => Number(n).toLocaleString('nl-NL', { maximumFractionDigits: 2 });
 const hfVol = f => [f.brand, f.name].filter(Boolean).join(' ') || 'Naamloos';
+
+// Foto's staan in de map fotos/ op GitHub, niet in Firebase. fotos/lijst.json
+// zegt welke foto bij welke haard hoort (sleutel = hfSleutel).
+let hfFotos = {};
+function hfFoto(f) {
+  if (/^https:\/\//i.test(f.foto || '')) return f.foto;
+  const p = hfFotos[hfSleutel(f)];
+  return p ? './fotos/' + p + '?v=' + (hfFotos._versie || 1) : '';
+}
+function hfLink(f) {
+  const m = String(f.bron || '').match(/https?:\/\/[^\s;]+/i);
+  return m ? m[0] : '';
+}
+function hfLinkHtml(f, knop) {
+  const u = hfLink(f);
+  return u ? '<a class="' + (knop ? 'btn btn-sm' : 'hf-link') + '" href="' + hfEsc(u) + '" target="_blank" rel="noopener noreferrer">Bekijk op de website ↗</a>' : '';
+}
+fetch('./fotos/lijst.json').then(r => (r.ok ? r.json() : {})).then(l => { hfFotos = l || {}; renderFireplaces(); }).catch(() => {});
 
 // "7,5 kW" -> 7.5, "€ 3.495,-" -> 3495, "1.250" -> 1250
 function hfNum(v) {
@@ -11390,16 +11417,20 @@ function renderFireplaces() {
     const card = document.createElement('div');
     card.className = 'fireplace-card';
     const spec = (l, v, k) => '<div class="hf-spec' + ((f.twijfel || []).includes(k) ? ' twijfel' : '') + '"><span>' + l + '</span><b>' + (v ? hfEsc(v) : '—') + '</b></div>';
+    const foto = hfFoto(f);
     card.innerHTML =
+      (foto ? '<div class="hf-foto"><img loading="lazy" decoding="async" alt="' + hfEsc(hfVol(f)) + '" src="' + hfEsc(foto) + '"></div>' : '') +
       '<button type="button" class="hf-card-open"><span class="fireplace-card-brand">' + hfEsc(f.brand || 'Merk onbekend') + '</span>' +
       '<span class="fireplace-card-title">' + hfEsc(f.name || 'Naamloos') + '</span></button>' +
       '<div class="fireplace-badges">' + [f.fuel, f.uitvoering, f.zicht].filter(Boolean).map(b => '<div class="fireplace-badge">' + hfEsc(b) + '</div>').join('') + '</div>' +
       '<div class="hf-specs">' + spec('Vermogen', hfKw(f), 'kwNom') + spec('Rendement', f.rendement ? hfNl(f.rendement) + '%' : '', 'rendement') +
       spec('Kanaal', hfKanaal(f), 'kanaal') + spec('Label', f.label, 'label') + '</div>' +
-      (f.description ? '<div class="fireplace-desc">' + hfEsc(f.description) + '</div>' : '') +
+      (f.description ? '<div class="fireplace-desc">' + hfEsc(f.description) + '</div>' : '') + hfLinkHtml(f) +
       '<div class="hf-card-foot"><div class="fireplace-price">' + (hfPrijs(f) ? hfEsc(hfPrijs(f)) : 'Prijs onbekend') + (hfCat(f) ? ' <span class="hf-cat">' + hfCat(f) + '</span>' : '') + '</div>' +
       '<button type="button" class="btn btn-sm hf-naar-calc">In calculatie</button></div>';
-    card.addEventListener('click', e => { if (!e.target.closest('.hf-naar-calc')) openFireplaceModal(f.id); });
+    const img = card.querySelector('.hf-foto img');
+    if (img) img.addEventListener('error', () => img.parentNode.remove());
+    card.addEventListener('click', e => { if (!e.target.closest('.hf-naar-calc, .hf-link')) openFireplaceModal(f.id); });
     card.querySelector('.hf-naar-calc').addEventListener('click', () => hfNaarCalculatie(f));
     grid.appendChild(card);
   });
@@ -11442,6 +11473,10 @@ function openFireplaceModal(id) {
   const f = id ? fireplaces.find(x => x.id === id) : null;
   document.getElementById('fireplace-modal-title').textContent = f ? 'Haard bewerken' : 'Nieuwe haard';
   document.getElementById('hf-modal-form').innerHTML = hfFormHtml(f || {}, 'ff-');
+  const fotoVak = document.getElementById('hf-modal-foto'), foto = f && hfFoto(f);
+  fotoVak.innerHTML = f ? (foto ? '<img alt="' + hfEsc(hfVol(f)) + '" src="' + hfEsc(foto) + '">' : '') + hfLinkHtml(f, true) : '';
+  const fotoImg = fotoVak.querySelector('img');
+  if (fotoImg) fotoImg.addEventListener('error', () => fotoImg.remove());
   document.getElementById('fireplace-delete-btn').style.display = f ? 'inline-flex' : 'none';
   document.getElementById('fireplace-modal-backdrop').classList.add('open');
 }

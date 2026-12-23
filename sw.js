@@ -17,7 +17,9 @@ try {
   });
 } catch (e) { /* messaging niet beschikbaar */ }
 
-const CACHE_NAME = 'werkplaats-v101';
+const CACHE_NAME = 'werkplaats-v102';
+// Haardfoto's: één keer ophalen en bewaren, ook na een nieuwe versie van de app.
+const FOTO_CACHE = 'haardfotos';
 const APP_SHELL = ['./', './index.html', './manifest.json', './calculatie.html', './calculatie-manifest.json', './icon-192.png', './icon-512.png', './assets/front-gas-wide3.jpg', './assets/front-hout-wide.jpg', './assets/front-bio-wide.jpg', './assets/front-elek-wide.jpg'];
 
 self.addEventListener('install', (event) => {
@@ -30,7 +32,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+      Promise.all(keys.filter((k) => k !== CACHE_NAME && k !== FOTO_CACHE).map((k) => caches.delete(k)))
     )
   );
   self.clients.claim();
@@ -49,6 +51,15 @@ self.addEventListener('notificationclick', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  const url = new URL(event.request.url);
+  if (url.origin === self.location.origin && /\/fotos\/.+\.webp$/.test(url.pathname)) {
+    event.respondWith(caches.open(FOTO_CACHE).then((cache) => cache.match(event.request).then((hit) => hit ||
+      fetch(event.request).then((response) => {
+        if (response.ok) cache.put(event.request, response.clone()).catch(() => {});
+        return response;
+      }))));
+    return;
+  }
   event.respondWith(
     fetch(event.request, { cache: 'no-store' })
       .then((response) => {
