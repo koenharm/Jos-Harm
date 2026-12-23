@@ -998,7 +998,7 @@
   .hf-drop-top b { font-family: 'Poppins', sans-serif; font-size: 15px; display: block; }
   .hf-drop-top span { font-size: 13px; color: #6B6459; display: block; margin-top: 3px; }
   .hf-drop textarea { width: 100%; min-width: 0; background: var(--soot); border: 1px solid var(--hairline); border-radius: 6px; padding: 10px 12px; font: inherit; font-size: 13.5px; color: var(--paper); resize: vertical; }
-  .hf-filters { display: grid; grid-template-columns: 2fr 1fr repeat(5, minmax(0, 1.2fr)) auto; gap: 8px; margin-bottom: 10px; align-items: center; }
+  .hf-filters { display: grid; grid-template-columns: 2fr 1fr repeat(6, minmax(0, 1.2fr)) auto; gap: 8px; margin-bottom: 10px; align-items: center; }
   .hf-filters input, .hf-filters select { width: 100%; min-width: 0; background: var(--panel); border: 1px solid var(--hairline); border-radius: 6px; padding: 9px 10px; font: inherit; font-size: 13px; color: var(--paper); }
   .hf-telling { font-size: 12.5px; color: #6B6459; margin-bottom: 14px; }
   .hf-card-open { background: none; border: 0; padding: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
@@ -2931,6 +2931,7 @@
         <input type="text" id="hf-f-kw" inputmode="decimal" aria-label="Benodigd vermogen in kW" placeholder="Nodig: kW" />
         <select id="hf-f-fuel" aria-label="Brandstof"></select>
         <select id="hf-f-type" aria-label="Type"></select>
+        <select id="hf-f-zicht" aria-label="Vuurzicht"></select>
         <select id="hf-f-kanaal" aria-label="Diameter kanaal"></select>
         <select id="hf-f-cat" aria-label="Prijscategorie"></select>
         <select id="hf-f-brand" aria-label="Merk"></select>
@@ -11333,7 +11334,7 @@ function hfSleutel(f) {
   return n(f.brand) + '|' + n(f.name);
 }
 
-const hfFilter = { q: '', brand: '', fuel: '', uitvoering: '', kanaal: '', cat: '', kw: '' };
+const hfFilter = { q: '', brand: '', fuel: '', uitvoering: '', zicht: '', kanaal: '', cat: '', kw: '' };
 function hfZoek(f, q) {
   const hay = [f.brand, f.name, f.fuel, f.uitvoering, f.zicht, f.artikelnr, f.opties, f.description].join(' ').toLowerCase();
   return q.toLowerCase().split(/\s+/).filter(Boolean).every(w => hay.includes(w));
@@ -11349,8 +11350,9 @@ function hfVulFilters() {
   };
   const uniek = fn => Array.from(new Set(fireplaces.map(fn).filter(Boolean))).sort((a, b) => String(a).localeCompare(String(b), 'nl', { numeric: true }));
   vul('hf-f-brand', 'brand', 'Alle merken', uniek(f => f.brand));
-  vul('hf-f-fuel', 'fuel', 'Alle brandstoffen', uniek(f => f.fuel));
+  vul('hf-f-fuel', 'fuel', 'Alle brandstoffen', HF_BY.fuel.opts, w => w + ' (' + fireplaces.filter(f => f.fuel === w).length + ')');
   vul('hf-f-type', 'uitvoering', 'Alle typen', uniek(f => f.uitvoering));
+  vul('hf-f-zicht', 'zicht', 'Elk vuurzicht', HF_BY.zicht.opts, w => w + ' (' + fireplaces.filter(f => f.zicht === w).length + ')');
   vul('hf-f-kanaal', 'kanaal', 'Elk kanaal', uniek(f => f.kanaal), w => 'Ø ' + w + ' mm');
   vul('hf-f-cat', 'cat', 'Elke prijs', uniek(hfCat).sort((a, b) => a.length - b.length), w => w + '  ' + HF_CAT_TEKST[w]);
 }
@@ -11376,6 +11378,7 @@ function renderFireplaces() {
     if (hfFilter.brand && f.brand !== hfFilter.brand) return false;
     if (hfFilter.fuel && f.fuel !== hfFilter.fuel) return false;
     if (hfFilter.uitvoering && f.uitvoering !== hfFilter.uitvoering) return false;
+    if (hfFilter.zicht && f.zicht !== hfFilter.zicht) return false;
     if (hfFilter.kanaal && f.kanaal !== hfFilter.kanaal) return false;
     if (hfFilter.cat && hfCat(f) !== hfFilter.cat) return false;
     if (kw) { const past = hfPastKw(f, kw); if (past === null) zonderKw++; if (!past) return false; }
@@ -11401,7 +11404,7 @@ function renderFireplaces() {
     grid.appendChild(card);
   });
 }
-[['hf-f-q', 'q', 'input'], ['hf-f-kw', 'kw', 'input'], ['hf-f-brand', 'brand', 'change'], ['hf-f-fuel', 'fuel', 'change'], ['hf-f-type', 'uitvoering', 'change'], ['hf-f-kanaal', 'kanaal', 'change'], ['hf-f-cat', 'cat', 'change']].forEach(([id, key, ev]) => {
+[['hf-f-q', 'q', 'input'], ['hf-f-kw', 'kw', 'input'], ['hf-f-brand', 'brand', 'change'], ['hf-f-fuel', 'fuel', 'change'], ['hf-f-type', 'uitvoering', 'change'], ['hf-f-zicht', 'zicht', 'change'], ['hf-f-kanaal', 'kanaal', 'change'], ['hf-f-cat', 'cat', 'change']].forEach(([id, key, ev]) => {
   document.getElementById(id).addEventListener(ev, e => { hfFilter[key] = e.target.value; renderFireplaces(); });
 });
 document.getElementById('hf-f-wis').addEventListener('click', () => {
