@@ -1,0 +1,17 @@
+{
+  "name": "Klussen — Jos Harm",
+  "short_name": "Klussen",
+  "description": "Wat er moet gebeuren in de werkplaats, showroom en buitendienst.",
+  "id": "./klussen.html",
+  "start_url": "./klussen.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F7F6F4",
+  "theme_color": "#F7F6F4",
+  "lang": "nl",
+  "icons": [
+    { "src": "klussen-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "klussen-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

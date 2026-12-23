@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Klussen — Jos Harm</title>
+<link rel="manifest" href="klussen-manifest.json">
+<meta name="theme-color" content="#F7F6F4">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Klussen">
+<link rel="apple-touch-icon" href="klussen-512.png">
+<link rel="icon" type="image/png" href="klussen-192.png">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@400;500;600;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F7F6F4; --vlak: #FFFFFF; --zand: #F1EBE1; --lijn: #DED5C6; --goud: #D3B173; --brons: #7D5F38;
+    --inkt: #2B2B2B; --zacht: #625B51; --spoed: #9A4A2C; --spoedvlak: #FBEFE9; --klaar: #55511F; --klaarvlak: #EDEBD9;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--inkt); overscroll-behavior-y: contain; }
+  body { font: 16px/1.4 'League Spartan', system-ui, sans-serif; padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
+  h1, h2, h3 { font-family: 'Poppins', system-ui, sans-serif; font-weight: 700; margin: 0; letter-spacing: -0.01em; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  :focus-visible { outline: 3px solid var(--brons); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 0 16px; }
+
+  header { padding: calc(14px + env(safe-area-inset-top)) 0 10px; }
+  header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  header h1 { font-size: 26px; }
+  .ik { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--lijn); background: var(--vlak); font-weight: 700; font-size: 17px; }
+
+  .chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 4px 16px 10px; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { flex: none; min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid var(--lijn); background: var(--vlak); font-weight: 600; font-size: 15px; white-space: nowrap; }
+  .chip b { font-weight: 500; color: var(--zacht); margin-left: 5px; }
+  .chip[aria-pressed="true"] { background: var(--inkt); border-color: var(--inkt); color: #fff; }
+  .chip[aria-pressed="true"] b { color: #D9D3C9; }
+  .sorteer { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 15px; color: var(--zacht); margin: 2px 0 6px; }
+  .sorteer select { border: 0; background: transparent; font-weight: 600; color: var(--inkt); min-height: 44px; padding: 0 4px; font-size: 16px; }
+
+  .groep { font-size: 16px; margin: 18px 0 8px; display: flex; gap: 8px; align-items: baseline; }
+  .groep span { font: 500 15px 'League Spartan', sans-serif; color: var(--zacht); }
+  .groep.spoed { color: var(--spoed); }
+  .lijst { background: var(--vlak); border: 1px solid var(--lijn); border-radius: 12px; overflow: hidden; }
+  .lijst.spoed { border-color: #D9A48E; }
+  .klus { display: flex; align-items: stretch; border-top: 1px solid var(--lijn); }
+  .klus:first-child { border-top: 0; }
+  .klus-open { flex: 1; min-width: 0; display: flex; gap: 12px; align-items: center; min-height: 84px; padding: 10px 0 10px 14px; background: none; border: 0; text-align: left; }
+  .duim { flex: none; width: 72px; height: 72px; border-radius: 8px; object-fit: cover; background: var(--zand); display: grid; place-items: center; color: var(--brons); font-size: 13px; text-align: center; }
+  .klus-t { min-width: 0; }
+  .klus-t strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-weight: 600; font-size: 17px; line-height: 1.25; }
+  .klus-t small { display: block; font-size: 14.5px; color: var(--zacht); margin-top: 4px; }
+  .klus-t small em { font-style: normal; color: var(--spoed); font-weight: 700; }
+  .vink { flex: none; width: 64px; border: 0; background: none; display: grid; place-items: center; }
+  .vink i { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--brons); display: grid; place-items: center; }
+  .vink svg { width: 18px; height: 18px; stroke: var(--brons); fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  .leeg { text-align: center; padding: 54px 20px; color: var(--zacht); }
+  .leeg h2 { font-size: 19px; color: var(--inkt); margin-bottom: 6px; }
+
+  nav { position: fixed; left: 0; right: 0; bottom: 0; background: var(--vlak); border-top: 1px solid var(--lijn); padding-bottom: env(safe-area-inset-bottom); z-index: 5; }
+  nav .wrap { display: grid; grid-template-columns: 1fr 1fr auto 1fr; align-items: center; padding: 0 8px; }
+  nav button { min-height: 62px; border: 0; background: none; font-weight: 600; font-size: 15px; color: var(--zacht); }
+  nav [aria-current="page"] { color: var(--inkt); box-shadow: inset 0 3px 0 var(--goud); }
+  nav .plus { order: 9; min-height: 48px; margin: 7px 4px; padding: 0 18px; border-radius: 24px; background: var(--goud); color: var(--inkt); font-weight: 700; font-size: 16px; }
+  nav .wrap { grid-template-columns: 1fr 1fr 1fr auto; }
+
+  .knop { min-height: 50px; padding: 0 18px; border-radius: 10px; border: 1px solid var(--lijn); background: var(--vlak); font-weight: 600; font-size: 16px; }
+  .knop.hoofd { background: var(--goud); border-color: var(--goud); font-weight: 700; width: 100%; font-size: 17px; }
+  .knop.weg { color: var(--spoed); }
+  .knop:disabled { opacity: 0.55; cursor: default; }
+  .rij { display: flex; gap: 10px; margin-top: 10px; }
+  .rij .knop { flex: 1; }
+
+  dialog { width: 100%; max-width: 640px; max-height: calc(100dvh - 24px - env(safe-area-inset-top)); margin: auto auto 0; padding: 0; border: 0; border-radius: 18px 18px 0 0; background: var(--bg); color: var(--inkt); overflow-y: auto; }
+  dialog::backdrop { background: rgba(43, 38, 32, 0.55); }
+  @media (min-width: 700px) { dialog { margin: auto; border-radius: 18px; } }
+  .blad { padding: 0 18px calc(20px + env(safe-area-inset-bottom)); }
+  .blad:has(.onder) { padding-bottom: env(safe-area-inset-bottom); }
+  .blad-kop { position: sticky; top: 0; background: var(--bg); display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 14px 0 10px; z-index: 2; }
+  .blad-kop h2 { font-size: 20px; line-height: 1.25; overflow-wrap: anywhere; }
+  .sluit { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--lijn); background: var(--vlak); font-size: 22px; line-height: 1; }
+  label, .label { display: block; font-weight: 600; margin: 16px 0 6px; }
+  label span, .label span { font-weight: 400; color: var(--zacht); }
+  input[type=text], input[type=password], textarea { width: 100%; border: 1px solid #B9AE9C; border-radius: 10px; background: var(--vlak); padding: 13px 14px; font-size: 17px; }
+  textarea { resize: vertical; min-height: 84px; }
+  .keuze { display: flex; flex-wrap: wrap; gap: 8px; }
+  .keuze .chip[data-u="1"][aria-pressed="true"] { background: var(--spoed); border-color: var(--spoed); }
+  .fotos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .fotos > * { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; }
+  .fotos img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .fotos .bij { border: 2px dashed #B9AE9C; background: var(--vlak); display: grid; place-items: center; text-align: center; font-weight: 600; font-size: 15px; margin: 0; padding: 6px; cursor: pointer; }
+  .fotos .bij:focus-within { outline: 3px solid var(--brons); outline-offset: 2px; }
+  .fotos .bij input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .fotos .eraf { position: absolute; top: 2px; right: 2px; width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(43,38,32,.75); color: #fff; font-size: 20px; line-height: 1; }
+  .fout { color: var(--spoed); font-weight: 600; min-height: 22px; margin: 10px 0 0; }
+  .groot { display: grid; gap: 8px; margin-top: 4px; }
+  .groot a { display: block; } .groot img { width: 100%; max-height: 46vh; object-fit: contain; background: var(--zand); border-radius: 12px; display: block; }
+  .groot.meer { grid-template-columns: 1fr 1fr; } .groot.meer img { aspect-ratio: 1; object-fit: cover; }
+  .onder { position: sticky; bottom: 0; margin: 14px -18px 0; padding: 10px 18px; background: var(--bg); border-top: 1px solid var(--lijn); }
+  .feit { margin: 12px 0 0; color: var(--zacht); } .feit b { color: var(--inkt); font-weight: 600; }
+  .tekst { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 17px; margin: 12px 0 0; }
+  .gedaan { background: var(--klaarvlak); color: var(--klaar); border-radius: 12px; padding: 14px; margin-top: 16px; }
+  .gedaan h3 { font-size: 16px; margin-bottom: 4px; }
+  .gedaan .groot { margin-top: 10px; }
+
+  .maand { display: flex; align-items: center; justify-content: space-between; margin: 6px 0 4px; }
+  .maand h2 { font-size: 20px; } .maand h2::first-letter { text-transform: uppercase; }
+  .maand button { width: 48px; height: 48px; border: 1px solid var(--lijn); background: var(--vlak); border-radius: 50%; font-size: 20px; }
+  .maand button:disabled { opacity: 0.35; }
+  .stand-zin { color: var(--zacht); margin: 0 0 14px; font-size: 16.5px; }
+  .stand { list-style: none; margin: 0; padding: 0; }
+  .stand li { display: grid; grid-template-columns: 34px 1fr auto; gap: 4px 10px; align-items: center; padding: 13px 0; border-top: 1px solid var(--lijn); }
+  .stand li:first-child { border-top: 0; }
+  .stand .pl { font: 700 18px 'Poppins', sans-serif; color: var(--zacht); }
+  .stand .nm { font-weight: 600; font-size: 18px; } .stand .nm small { font-weight: 400; color: var(--zacht); font-size: 15px; }
+  .stand .nt { font: 700 22px 'Poppins', sans-serif; }
+  .stand .balk { grid-column: 2 / 4; height: 8px; border-radius: 4px; background: var(--zand); overflow: hidden; }
+  .stand .balk i { display: block; height: 100%; background: #BFB59F; border-radius: 4px; }
+  .stand li.een .pl { color: var(--brons); } .stand li.een .balk i { background: var(--goud); } .stand li.een .nt { font-size: 28px; }
+  .winnaars { margin-top: 26px; } .winnaars h3 { font-size: 16px; margin-bottom: 4px; }
+  .winnaars p { display: flex; justify-content: space-between; margin: 0; padding: 10px 0; border-top: 1px solid var(--lijn); }
+  .winnaars p span::first-letter { text-transform: uppercase; }
+
+  .melding { position: fixed; left: 16px; right: 16px; bottom: calc(82px + env(safe-area-inset-bottom)); max-width: 460px; margin: 0 auto; background: var(--inkt); color: #fff; border-radius: 12px; padding: 14px 16px; font-weight: 500; z-index: 20; }
+  .offline { background: var(--spoedvlak); color: var(--spoed); font-weight: 600; text-align: center; padding: 8px 16px; font-size: 15px; }
+
+  #inlog { position: fixed; inset: 0; background: var(--bg); z-index: 30; overflow-y: auto; display: grid; place-items: center; padding: 24px; }
+  #inlog form { width: 100%; max-width: 380px; } #inlog img { width: 76px; border-radius: 18px; margin-bottom: 16px; }
+  #inlog h1 { font-size: 30px; } #inlog p { color: var(--zacht); margin: 6px 0 0; } #inlog .fout { color: var(--spoed); } #inlog .knop { margin-top: 12px; }
+</style>
+</head>
+<body>
+<div class="offline" id="offline" role="status" hidden>Geen verbinding. Je ziet de laatst geladen klussen.</div>
+<header><div class="wrap"><h1 id="titel">Te doen</h1><button class="ik" id="ik" type="button" aria-label="Mijn account"></button></div></header>
+<main class="wrap" id="scherm"></main>
+<nav aria-label="Schermen"><div class="wrap">
+  <button type="button" data-tab="open">Te doen</button>
+  <button type="button" data-tab="klaar">Gedaan</button>
+  <button type="button" data-tab="stand">Stand</button>
+  <button type="button" class="plus" id="plus">+ Klus</button>
+</div></nav>
+<dialog id="blad" aria-labelledby="blad-titel"></dialog>
+<div class="melding" id="melding" role="status" hidden></div>
+<div id="inlog"><form id="inlog-form" hidden>
+  <img src="klussen-192.png" alt="">
+  <h1>Klussen</h1><p>Wat er moet gebeuren bij Jos Harm.</p>
+  <label for="in-naam">Je naam</label><input type="text" id="in-naam" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+  <label for="in-ww">Wachtwoord</label><input type="password" id="in-ww" autocomplete="current-password" required>
+  <p class="fout" id="in-fout" role="alert"></p>
+  <button class="knop hoofd" id="in-knop">Inloggen</button>
+  <p style="margin-top:16px">Wachtwoord vergeten? Vraag Koen om een nieuw.</p>
+</form></div>
+
+<script>
+'use strict';
+const CONFIG = {
+  apiKey: "AIzaSyAlBj9lTKbI6I1Cl4HTGIVS9A5hiCzPQ14",
+  databaseURL: "https://jos-harm-werkplaats-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "jos-harm-werkplaats",
+  storageBucket: "jos-harm-werkplaats.firebasestorage.app",
+  messagingSenderId: "125238066819",
+  appId: "1:125238066819:web:942b468c85591691cc65b6"
+};
+// Namen worden een inlogadres op dit (niet-bestaande) domein. Zo heeft niemand
+// een mailadres nodig, en komen deze accounts niet bij de rest van de gegevens.
+const DOMEIN = '@klussen.josharm.nl';
+const CHEF = 'koen@josharm.nl'; // mag alles aanpassen; staat ook in database.rules.json
+const STANDAARD_LOCATIES = ['Werkplaats', 'Showroom', 'Magazijn', 'Bus of buitenterrein'];
+const URG = { 1: 'Spoed', 2: 'Normaal', 3: 'Kan wachten' };
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const slug = s => s.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9.]+/g, '-').replace(/^[-.]+|[-.]+$/g, '');
+const naamVan = mail => String(mail || '').split('@')[0].replace(/\./g, ' ').replace(/(^|[ -])([a-z])/g, (m, a, b) => a + b.toUpperCase()) || 'Onbekend';
+const maandSleutel = t => { const d = new Date(t); return d.getFullYear() * 12 + d.getMonth(); };
+const maandNaam = k => new Date(Math.floor(k / 12), k % 12, 1).toLocaleDateString('nl-NL', { month: 'long', year: 'numeric' });
+const klusTekst = n => n + (n === 1 ? ' klus' : ' klussen');
+function geleden(t) {
+  const dag = d => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const n = Math.round((dag(new Date()) - dag(new Date(t))) / 864e5);
+  return n <= 0 ? 'vandaag' : n === 1 ? 'gisteren' : n < 7 ? n + ' dagen geleden' : new Date(t).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', ...(n > 300 ? { year: 'numeric' } : {}) });
+}
+
+let db, mij = null, klussen = [], locaties = STANDAARD_LOCATIES, geladen = false;
+let tab = 'open', filterLoc = '', sorteer = 'urgentie', maand = null, klaarMax = 40;
+try { sorteer = localStorage.getItem('klussen:sorteer') || 'urgentie'; } catch (e) {}
+const magBeheren = () => mij === CHEF;
+const magAanpassen = k => magBeheren() || (k.status === 'open' && k.doorWie === mij);
+const magHeropenen = k => k.status === 'klaar' && (magBeheren() || k.doorWie === mij || k.klaarWie === mij);
+
+// ---------- Inloggen ----------
+function start() {
+  if (!window.firebase) { $('inlog-form').hidden = false; $('in-fout').textContent = 'Geen internetverbinding. Probeer het zo opnieuw.'; return; }
+  firebase.initializeApp(CONFIG);
+  db = firebase.database();
+  firebase.auth().onAuthStateChanged(u => {
+    if (!u) { if (mij) { location.reload(); return; } $('inlog-form').hidden = false; return; }
+    mij = String(u.email || '').toLowerCase();
+    $('inlog').hidden = true; $('in-ww').value = '';
+    $('ik').textContent = naamVan(mij).charAt(0);
+    luister();
+    teken();
+  });
+}
+$('inlog-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!window.firebase) { location.reload(); return; }
+  const naam = $('in-naam').value.trim();
+  $('in-fout').textContent = ''; $('in-knop').disabled = true; $('in-knop').textContent = 'Bezig…';
+  try { await firebase.auth().signInWithEmailAndPassword(naam.includes('@') ? naam : slug(naam) + DOMEIN, $('in-ww').value); }
+  catch (err) {
+    const c = err.code || '';
+    $('in-fout').textContent = /network/.test(c) ? 'Geen internetverbinding. Probeer het zo opnieuw.' : /too-many/.test(c) ? 'Te vaak geprobeerd. Wacht een paar minuten.' : /disabled/.test(c) ? 'Dit account is uitgezet. Vraag Koen.' : 'Naam of wachtwoord klopt niet.';
+  }
+  $('in-knop').disabled = false; $('in-knop').textContent = 'Inloggen';
+});
+
+function luister() {
+  db.ref('klussen/taken').on('value', s => {
+    const v = s.val() || {};
+    klussen = Object.keys(v).map(id => ({ ...v[id], id, fotos: Object.values(v[id].fotos || {}), klaarFotos: Object.values(v[id].klaarFotos || {}) }));
+    geladen = true; teken();
+  }, () => { $('scherm').innerHTML = '<div class="leeg"><h2>Geen toegang</h2>De klussen konden niet worden geladen. Vraag Koen of je account goed staat.</div>'; });
+  db.ref('klussen/locaties').on('value', s => { const v = s.val(); locaties = v ? Object.values(v) : STANDAARD_LOCATIES; teken(); }, () => {});
+  let ooit = false;
+  db.ref('.info/connected').on('value', s => { if (s.val()) { ooit = true; $('offline').hidden = true; } else setTimeout(() => { db.ref('.info/connected').once('value').then(x => { $('offline').hidden = !!x.val(); }); }, ooit ? 1500 : 6000); });
+}
+
+// ---------- Schermen ----------
+function teken() {
+  document.querySelectorAll('nav [data-tab]').forEach(b => { if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  $('titel').textContent = { open: 'Te doen', klaar: 'Gedaan', stand: 'Stand' }[tab];
+  if (!geladen) { $('scherm').innerHTML = '<div class="leeg">Klussen laden…</div>'; return; }
+  ({ open: tekenOpen, klaar: tekenKlaar, stand: tekenStand })[tab]();
+}
+const duim = f => f ? '<img class="duim" loading="lazy" alt="" src="' + esc(f.k || f.u) + '">' : '';
+function chips(lijst) {
+  const namen = [...new Set([...locaties, ...lijst.map(k => k.locatie)])];
+  const n = l => lijst.filter(k => !l || k.locatie === l).length;
+  if (filterLoc && !namen.includes(filterLoc)) filterLoc = '';
+  return '<div class="chips" role="group" aria-label="Locatie">' + ['', ...namen].map(l => '<button type="button" class="chip" data-loc="' + esc(l) + '" aria-pressed="' + (filterLoc === l) + '">' + esc(l || 'Alles') + '<b>' + n(l) + '</b></button>').join('') + '</div>';
+}
+function groepen(lijst) {
+  const nieuw = (a, b) => b.gemaakt - a.gemaakt, oud = (a, b) => a.gemaakt - b.gemaakt;
+  if (sorteer === 'nieuw') return [['Nieuwste eerst', lijst.sort(nieuw)]];
+  if (sorteer === 'locatie') return [...new Set([...locaties, ...lijst.map(k => k.locatie)])].map(l => [l, lijst.filter(k => k.locatie === l).sort((a, b) => a.urgentie - b.urgentie || oud(a, b))]);
+  return [1, 2, 3].map(u => [URG[u], lijst.filter(k => k.urgentie === u).sort(oud), u]);
+}
+function tekenOpen() {
+  const alle = klussen.filter(k => k.status === 'open');
+  const zicht = chips(alle);
+  const lijst = alle.filter(k => !filterLoc || k.locatie === filterLoc);
+  const balk = document.querySelector('.chips'), scroll = balk ? balk.scrollLeft : 0;
+  $('scherm').innerHTML = zicht +
+    '<div class="sorteer"><span>' + klusTekst(lijst.length) + '</span><label style="margin:0;font-weight:400">Sorteer op <select id="sorteer"><option value="urgentie">urgentie</option><option value="locatie">locatie</option><option value="nieuw">nieuwste</option></select></label></div>' +
+    (lijst.length ? groepen(lijst).filter(g => g[1].length).map(([kop, l, u]) =>
+      '<h2 class="groep' + (u === 1 ? ' spoed' : '') + '">' + esc(kop) + ' <span>' + l.length + '</span></h2><div class="lijst' + (u === 1 ? ' spoed' : '') + '">' + l.map(k =>
+        '<div class="klus"><button type="button" class="klus-open" data-id="' + esc(k.id) + '">' + duim(k.fotos[0]) + '<span class="klus-t"><strong>' + esc(k.titel) + '</strong><small>' + (sorteer !== 'urgentie' && k.urgentie === 1 ? '<em>Spoed</em> · ' : '') + esc(k.locatie) + '</small><small>' + esc(naamVan(k.doorWie)) + ', ' + geleden(k.gemaakt) + '</small></span></button>' +
+        '<button type="button" class="vink" data-klaar="' + esc(k.id) + '" aria-label="Klaar melden: ' + esc(k.titel) + '"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg></i></button></div>').join('') + '</div>').join('')
+    : '<div class="leeg"><h2>' + (filterLoc ? 'Niets te doen op deze plek' : 'Alles is gedaan') + '</h2>Zie je iets dat moet gebeuren? Tik op + Klus.</div>');
+  $('sorteer').value = sorteer;
+  const nb = document.querySelector('.chips'); if (nb) nb.scrollLeft = scroll;
+}
+function tekenKlaar() {
+  const alle = klussen.filter(k => k.status === 'klaar').sort((a, b) => b.klaarOp - a.klaarOp);
+  const lijst = alle.filter(k => !filterLoc || k.locatie === filterLoc);
+  let kop = '', html = '';
+  lijst.slice(0, klaarMax).forEach(k => {
+    const g = geleden(k.klaarOp), titel = g.charAt(0).toUpperCase() + g.slice(1);
+    if (titel !== kop) { html += (kop ? '</div>' : '') + '<h2 class="groep">' + titel + '</h2><div class="lijst">'; kop = titel; }
+    html += '<div class="klus"><button type="button" class="klus-open" data-id="' + esc(k.id) + '">' + duim(k.klaarFotos[0] || k.fotos[0]) + '<span class="klus-t"><strong>' + esc(k.titel) + '</strong><small>' + esc(k.locatie) + '</small><small>Gedaan door <b style="color:var(--inkt)">' + esc(naamVan(k.klaarWie)) + '</b></small></span></button></div>';
+  });
+  $('scherm').innerHTML = chips(alle) + (html ? html + '</div>' : '<div class="leeg"><h2>Nog niets afgerond</h2>Hier zie je straks wie wat heeft gedaan.</div>') +
+    (lijst.length > klaarMax ? '<div class="rij"><button type="button" class="knop" id="meer">Meer tonen</button></div>' : '');
+}
+function telling(m) {
+  const t = {};
+  klussen.forEach(k => { if (k.status === 'klaar' && maandSleutel(k.klaarOp) === m) t[k.klaarWie] = (t[k.klaarWie] || 0) + 1; });
+  return t;
+}
+function tekenStand() {
+  const nu = maandSleutel(Date.now()); if (maand === null || maand > nu) maand = nu;
+  const klaar = klussen.filter(k => k.status === 'klaar');
+  const eerste = klaar.length ? Math.min(nu, ...klaar.map(k => maandSleutel(k.klaarOp))) : nu;
+  const t = telling(maand);
+  if (maand === nu) klussen.forEach(k => [k.doorWie, k.klaarWie].forEach(w => { if (w && !(w in t)) t[w] = 0; }));
+  const rij = Object.entries(t).sort((a, b) => b[1] - a[1] || naamVan(a[0]).localeCompare(naamVan(b[0])));
+  const top = rij.length ? rij[0][1] : 0, plaats = n => 1 + rij.filter(r => r[1] > n).length;
+  const koplopers = rij.filter(r => r[1] === top && top > 0).map(r => r[0]);
+  const namen = l => l.map(naamVan).join(' en ');
+  let zin = '';
+  if (!top) zin = maand === nu ? 'Nog niemand heeft deze maand iets afgerond. Wie begint?' : 'Deze maand is er niets afgerond.';
+  else if (maand !== nu) zin = namen(koplopers) + (koplopers.length > 1 ? ' wonnen' : ' won') + ' met ' + klusTekst(top) + '.';
+  else if (koplopers.includes(mij)) zin = koplopers.length > 1 ? 'Je staat gedeeld bovenaan.' : 'Je staat bovenaan. Hou vol!';
+  else { const ik = t[mij] || 0; zin = 'Jij hebt er ' + ik + '. Nog ' + (top - ik) + ' en je staat gelijk met ' + namen(koplopers) + '.'; }
+  const oud = []; for (let m = nu - 1; m >= eerste; m--) { const x = Object.entries(telling(m)); if (!x.length) continue; const h = Math.max(...x.map(y => y[1])); oud.push([m, x.filter(y => y[1] === h).map(y => y[0]), h]); }
+  $('scherm').innerHTML = '<div class="maand"><button type="button" data-maand="-1" aria-label="Vorige maand"' + (maand <= eerste ? ' disabled' : '') + '>‹</button><h2>' + maandNaam(maand) + '</h2><button type="button" data-maand="1" aria-label="Volgende maand"' + (maand >= nu ? ' disabled' : '') + '>›</button></div>' +
+    '<p class="stand-zin">' + esc(zin) + '</p>' +
+    '<ol class="stand">' + rij.map(([w, n]) => '<li class="' + (n && n === top ? 'een' : '') + '"><span class="pl">' + (n ? plaats(n) : '–') + '</span><span class="nm">' + esc(naamVan(w)) + (w === mij ? ' <small>(jij)</small>' : '') + '</span><span class="nt">' + n + '</span><span class="balk"><i style="width:' + (top ? n / top * 100 : 0) + '%"></i></span></li>').join('') + '</ol>' +
+    (oud.length ? '<div class="winnaars"><h3>Eerdere winnaars</h3>' + oud.slice(0, 12).map(([m, w, h]) => '<p><span>' + maandNaam(m) + '</span><b>' + esc(namen(w)) + ' (' + h + ')</b></p>').join('') + '</div>' : '');
+}
+$('scherm').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if ('loc' in b.dataset) { filterLoc = b.dataset.loc; klaarMax = 40; teken(); }
+  else if (b.dataset.klaar) toonKlaar(b.dataset.klaar);
+  else if (b.dataset.id) toonKlus(b.dataset.id);
+  else if (b.dataset.maand) { maand += +b.dataset.maand; teken(); }
+  else if (b.id === 'meer') { klaarMax += 40; teken(); }
+});
+$('scherm').addEventListener('change', e => { if (e.target.id === 'sorteer') { sorteer = e.target.value; try { localStorage.setItem('klussen:sorteer', sorteer); } catch (x) {} teken(); } });
+document.querySelectorAll('nav [data-tab]').forEach(b => b.addEventListener('click', () => { tab = b.dataset.tab; klaarMax = 40; teken(); scrollTo(0, 0); }));
+$('plus').addEventListener('click', () => toonFormulier());
+$('ik').addEventListener('click', toonAccount);
+
+// ---------- Blad van onderen ----------
+// De terugknop van de telefoon sluit het blad in plaats van de app.
+const blad = $('blad');
+let vuil = () => false, bezig = false;
+function open(titel, html) {
+  blad.innerHTML = '<div class="blad"><div class="blad-kop"><h2 id="blad-titel">' + esc(titel) + '</h2><button type="button" class="sluit" aria-label="Sluiten">&times;</button></div>' + html + '</div>';
+  blad.querySelector('.sluit').addEventListener('click', vraagSluiten);
+  vuil = () => false;
+  if (!blad.open) { blad.showModal(); history.pushState({ blad: 1 }, ''); }
+  blad.scrollTop = 0;
+}
+function sluit() { vuil = () => false; if (blad.open) { blad.close(); if (history.state && history.state.blad) history.back(); } }
+function vraagSluiten() { if (bezig) return; if (vuil() && !confirm('Sluiten zonder op te slaan?')) return; sluit(); }
+blad.addEventListener('cancel', e => { e.preventDefault(); vraagSluiten(); });
+blad.addEventListener('click', e => { if (e.target === blad) vraagSluiten(); });
+addEventListener('popstate', () => { if (!blad.open) return; if (bezig || (vuil() && !confirm('Sluiten zonder op te slaan?'))) { history.pushState({ blad: 1 }, ''); return; } blad.close(); });
+let meldKlok; function meld(t) { $('melding').textContent = t; $('melding').hidden = false; clearTimeout(meldKlok); meldKlok = setTimeout(() => { $('melding').hidden = true; }, 4500); }
+
+// ---------- Foto's ----------
+async function verklein(file, max, kwaliteit) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image(); img.src = url; await img.decode();
+    const s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return await new Promise((ok, nee) => c.toBlob(b => (b ? ok(b) : nee(new Error('foto'))), 'image/jpeg', kwaliteit));
+  } finally { URL.revokeObjectURL(url); }
+}
+async function zetWeg(blob, pad) {
+  const buckets = ['gs://jos-harm-werkplaats.firebasestorage.app', 'gs://jos-harm-werkplaats.appspot.com'];
+  try { const b = localStorage.getItem('werkplaats:bucket'); if (b) buckets.unshift(b); } catch (e) {}
+  let fout;
+  for (const b of [...new Set(buckets)]) {
+    try {
+      const st = firebase.app().storage(b); st.setMaxUploadRetryTime(25000); st.setMaxOperationRetryTime(15000);
+      const r = st.ref().child(pad);
+      await r.put(blob, { contentType: 'image/jpeg', cacheControl: 'public,max-age=31536000' });
+      return await r.getDownloadURL();
+    } catch (e) { fout = e; }
+  }
+  throw fout;
+}
+// Kiezer met voorbeelden; geeft straks bestaande en nieuwe foto's terug.
+function fotoKiezer(vak, bestaand, tekst) {
+  let lijst = bestaand.map(f => ({ oud: f, src: f.k || f.u }));
+  const teken = () => {
+    vak.innerHTML = lijst.map((f, i) => '<div><img alt="Foto ' + (i + 1) + '" src="' + esc(f.src) + '"><button type="button" class="eraf" data-i="' + i + '" aria-label="Foto ' + (i + 1) + ' weghalen">&times;</button></div>').join('') +
+      (lijst.length < 6 ? '<label class="bij">' + tekst + '<input type="file" accept="image/*" multiple></label>' : '');
+  };
+  vak.addEventListener('change', e => { [...e.target.files].slice(0, 6 - lijst.length).forEach(b => lijst.push({ nieuw: b, src: URL.createObjectURL(b) })); teken(); });
+  vak.addEventListener('click', e => { const b = e.target.closest('.eraf'); if (b) { lijst.splice(+b.dataset.i, 1); teken(); } });
+  teken();
+  return {
+    gewijzigd: () => lijst.length !== bestaand.length || lijst.some(f => f.nieuw),
+    async bewaar(id, stap) {
+      const uit = [], n = lijst.filter(f => f.nieuw).length; let i = 0;
+      for (const f of lijst) {
+        if (f.oud) { uit.push(f.oud); continue; }
+        stap('Foto ' + (++i) + ' van ' + n + '…');
+        const pad = 'klussen/' + id + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
+        const [g, k] = await Promise.all([verklein(f.nieuw, 1600, 0.8), verklein(f.nieuw, 360, 0.72)]);
+        const [u, ku] = await Promise.all([zetWeg(g, pad + '.jpg'), zetWeg(k, pad + '-k.jpg')]);
+        f.oud = { u, k: ku }; f.nieuw = null; uit.push(f.oud); // bij opnieuw proberen niet dubbel uploaden
+      }
+      return uit;
+    }
+  };
+}
+const metLimiet = p => Promise.race([p, new Promise((_, nee) => setTimeout(() => nee(new Error('timeout')), 15000))]);
+async function voerUit(knop, foutVak, doe) {
+  const tekst = knop.textContent; bezig = true; knop.disabled = true; foutVak.textContent = '';
+  try { await doe(t => { knop.textContent = t; }); bezig = false; return true; }
+  catch (e) {
+    console.error(e); const c = String(e.code || e.message || '');
+    foutVak.textContent = /unauthorized|denied/i.test(c) ? 'Niet toegestaan. Laat dit aan Koen zien: ' + (/storage/.test(c) ? 'fotoregels' : 'databaseregels') + '.' : /foto|decode/i.test(c) ? 'Een van de foto’s kon niet worden gelezen. Haal hem weg en probeer het opnieuw.' : 'Opslaan lukte niet. Kijk of je verbinding hebt en probeer het opnieuw.';
+    bezig = false; knop.disabled = false; knop.textContent = tekst; return false;
+  }
+}
+
+// ---------- Klus toevoegen of aanpassen ----------
+function toonFormulier(id) {
+  const oud = id ? klussen.find(k => k.id === id) : null;
+  const sleutel = id || db.ref('klussen/taken').push().key;
+  let loc = oud ? oud.locatie : filterLoc, urg = oud ? oud.urgentie : 2;
+  const locs = [...new Set([...locaties, ...(oud ? [oud.locatie] : [])])];
+  open(oud ? 'Klus aanpassen' : 'Nieuwe klus', '<form id="kf" novalidate>' +
+    '<label for="kf-t" style="margin-top:4px">Wat moet er gebeuren?</label><input type="text" id="kf-t" maxlength="120" placeholder="Bijv. lamp boven de zaagtafel vervangen" autocomplete="off" value="' + esc(oud ? oud.titel : '') + '">' +
+    '<div class="label">Foto’s</div><div class="fotos" id="kf-f"></div>' +
+    '<div class="label" id="l-loc">Waar?</div><div class="keuze" id="kf-l" role="group" aria-labelledby="l-loc">' + locs.map(l => '<button type="button" class="chip" data-v="' + esc(l) + '">' + esc(l) + '</button>').join('') + '</div>' +
+    '<div class="label" id="l-urg">Hoe snel?</div><div class="keuze" id="kf-u" role="group" aria-labelledby="l-urg">' + [1, 2, 3].map(u => '<button type="button" class="chip" data-u="' + u + '">' + URG[u] + '</button>').join('') + '</div>' +
+    '<label for="kf-o">Uitleg <span>(mag leeg blijven)</span></label><textarea id="kf-o" maxlength="1000">' + esc(oud ? oud.uitleg : '') + '</textarea>' +
+    '<p class="fout" id="kf-fout" role="alert"></p><button class="knop hoofd">' + (oud ? 'Opslaan' : 'Klus toevoegen') + '</button></form>');
+  const kiezer = fotoKiezer($('kf-f'), oud ? oud.fotos : [], '+ Foto');
+  const zet = () => { $('kf-l').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === loc)); $('kf-u').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.u === urg)); };
+  zet();
+  $('kf-l').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { loc = b.dataset.v; $('kf-fout').textContent = ''; zet(); } });
+  $('kf-u').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { urg = +b.dataset.u; zet(); } });
+  vuil = () => $('kf-t').value.trim() !== (oud ? oud.titel : '') || $('kf-o').value.trim() !== (oud ? oud.uitleg || '' : '') || kiezer.gewijzigd();
+  $('kf').addEventListener('submit', async e => {
+    e.preventDefault();
+    const titel = $('kf-t').value.trim(), fout = $('kf-fout');
+    if (!titel) { fout.textContent = 'Vul in wat er moet gebeuren.'; $('kf-t').focus(); return; }
+    if (!loc) { fout.textContent = 'Kies waar het is.'; return; }
+    const uitleg = $('kf-o').value.trim();
+    if (await voerUit($('kf').querySelector('.hoofd'), fout, async stap => {
+      const fotos = await kiezer.bewaar(sleutel, stap);
+      stap('Opslaan…');
+      const v = { titel, uitleg, locatie: loc, urgentie: urg, fotos };
+      const ref = db.ref('klussen/taken/' + sleutel);
+      await metLimiet(oud ? ref.update(v) : ref.set({ ...v, status: 'open', doorWie: mij, gemaakt: firebase.database.ServerValue.TIMESTAMP }));
+    })) { sluit(); if (!oud) { tab = 'open'; if (filterLoc !== loc) filterLoc = ''; teken(); } meld(oud ? 'Aangepast.' : 'Klus toegevoegd.'); }
+  });
+}
+
+// ---------- Klus bekijken ----------
+const groteFotos = l => l.length ? '<div class="groot' + (l.length > 1 ? ' meer' : '') + '">' + l.map((f, i) => '<a href="' + esc(f.u) + '" target="_blank" rel="noopener"><img loading="lazy" alt="Foto ' + (i + 1) + ', tik om te vergroten" src="' + esc(f.u) + '"></a>').join('') + '</div>' : '';
+function toonKlus(id) {
+  const k = klussen.find(x => x.id === id); if (!k) return;
+  const klaar = k.status === 'klaar';
+  open(k.titel, groteFotos(k.fotos) + (k.uitleg ? '<p class="tekst">' + esc(k.uitleg) + '</p>' : '') +
+    '<p class="feit"><b>' + esc(k.locatie) + '</b> · ' + (k.urgentie === 1 ? '<b style="color:var(--spoed)">Spoed</b>' : URG[k.urgentie]) + '<br>Toegevoegd door ' + esc(naamVan(k.doorWie)) + ', ' + geleden(k.gemaakt) + '</p>' +
+    (klaar ? '<div class="gedaan"><h3>Gedaan door ' + esc(naamVan(k.klaarWie)) + '</h3>' + new Date(k.klaarOp).toLocaleString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) + (k.klaarTekst ? '<p class="tekst">' + esc(k.klaarTekst) + '</p>' : '') + groteFotos(k.klaarFotos) + '</div>'
+      : '') +
+    '<p class="fout" id="b-fout" role="alert"></p><div class="rij">' +
+    (magAanpassen(k) && !klaar ? '<button type="button" class="knop" data-doe="pas">Aanpassen</button>' : '') +
+    (magHeropenen(k) ? '<button type="button" class="knop" data-doe="terug">Toch niet klaar</button>' : '') +
+    (magAanpassen(k) ? '<button type="button" class="knop weg" data-doe="weg">Verwijderen</button>' : '') + '</div>' +
+    (klaar ? '' : '<div class="onder"><button type="button" class="knop hoofd" data-doe="klaar">Klaar melden</button></div>'));
+  blad.querySelectorAll('[data-doe]').forEach(b => b.addEventListener('click', async () => {
+    const ref = db.ref('klussen/taken/' + id), d = b.dataset.doe;
+    if (d === 'klaar') toonKlaar(id);
+    if (d === 'pas') toonFormulier(id);
+    if (d === 'terug' && confirm('Terugzetten naar Te doen? Het punt van ' + naamVan(k.klaarWie) + ' vervalt dan.') && await voerUit(b, $('b-fout'), () => metLimiet(ref.update({ status: 'open', klaarWie: null, klaarOp: null, klaarTekst: null, klaarFotos: null })))) { sluit(); meld('Staat weer bij Te doen.'); }
+    if (d === 'weg' && confirm('Deze klus verwijderen? Dit kan niet ongedaan worden gemaakt.') && await voerUit(b, $('b-fout'), () => metLimiet(ref.remove()))) { sluit(); meld('Verwijderd.'); }
+  }));
+}
+
+// ---------- Klaar melden ----------
+function toonKlaar(id) {
+  const k = klussen.find(x => x.id === id); if (!k) return;
+  open('Klaar?', '<p style="font-size:18px;font-weight:600;margin:0">' + esc(k.titel) + '</p><form id="af">' +
+    '<div class="label">Foto van het resultaat <span>(mag leeg blijven)</span></div><div class="fotos" id="af-f"></div>' +
+    '<label for="af-t">Opmerking <span>(mag leeg blijven)</span></label><textarea id="af-t" maxlength="500"></textarea>' +
+    '<p class="fout" id="af-fout" role="alert"></p><button class="knop hoofd">Ja, gedaan</button></form>');
+  const kiezer = fotoKiezer($('af-f'), [], '+ Foto');
+  vuil = () => kiezer.gewijzigd() || !!$('af-t').value.trim();
+  $('af').addEventListener('submit', async e => {
+    e.preventDefault();
+    let al = ''; const nummer = (telling(maandSleutel(Date.now()))[mij] || 0) + 1;
+    if (await voerUit($('af').querySelector('.hoofd'), $('af-fout'), async stap => {
+      const klaarFotos = await kiezer.bewaar(id, stap);
+      stap('Opslaan…');
+      const nu = klussen.find(x => x.id === id);
+      if (!nu || nu.status === 'klaar') { al = nu ? naamVan(nu.klaarWie) + ' heeft deze klus net al afgerond.' : 'Deze klus is net verwijderd.'; return; }
+      await metLimiet(db.ref('klussen/taken/' + id).update({ status: 'klaar', klaarWie: mij, klaarOp: firebase.database.ServerValue.TIMESTAMP, klaarTekst: $('af-t').value.trim(), klaarFotos }));
+    })) { sluit(); meld(al || 'Mooi werk, ' + naamVan(mij) + '. Dat is klus ' + nummer + ' deze maand.'); }
+  });
+}
+
+// ---------- Account en locaties ----------
+function toonAccount() {
+  open(naamVan(mij), '<p class="feit" style="margin-top:0">Je bent ingelogd. ' + klusTekst(klussen.filter(k => k.klaarWie === mij).length) + ' afgerond in totaal.</p>' +
+    (magBeheren() ? '<div class="label">Locaties</div><div class="lijst">' + locaties.map((l, i) => '<div class="klus" style="align-items:center;padding:4px 6px 4px 14px"><span style="flex:1">' + esc(l) + '</span><button type="button" class="knop weg" style="border:0;min-height:44px" data-lweg="' + i + '" aria-label="' + esc(l) + ' weghalen">Weghalen</button></div>').join('') + '</div>' +
+      '<form id="lf" class="rij"><input type="text" id="lf-n" maxlength="40" aria-label="Nieuwe locatie" placeholder="Nieuwe locatie"><button class="knop" style="flex:none">Toevoegen</button></form><p class="fout" id="l-fout" role="alert"></p>' : '') +
+    '<div class="rij" style="margin-top:20px">' + (mij.endsWith('@josharm.nl') ? '<a class="knop" style="display:grid;place-items:center;color:inherit;text-decoration:none;flex:1" href="index.html">Naar Werkplaats</a>' : '') + '<button type="button" class="knop" id="uit">Uitloggen</button></div>');
+  $('uit').addEventListener('click', async () => { if (confirm('Uitloggen op dit apparaat?')) { await firebase.auth().signOut(); location.reload(); } });
+  if (!magBeheren()) return;
+  const bewaar = async (l, knop) => { if (await voerUit(knop, $('l-fout'), () => metLimiet(db.ref('klussen/locaties').set(l)))) { locaties = l; toonAccount(); } };
+  $('lf').addEventListener('submit', e => { e.preventDefault(); const n = $('lf-n').value.trim(); if (!n) return; if (locaties.some(l => l.toLowerCase() === n.toLowerCase())) { $('l-fout').textContent = 'Die staat er al.'; return; } bewaar([...locaties, n], $('lf').querySelector('button')); });
+  blad.querySelectorAll('[data-lweg]').forEach(b => b.addEventListener('click', () => { if (locaties.length < 2) { $('l-fout').textContent = 'Er moet minstens één locatie overblijven.'; return; } if (confirm('“' + locaties[b.dataset.lweg] + '” weghalen? Klussen die er al staan blijven bestaan.')) bewaar(locaties.filter((_, i) => i !== +b.dataset.lweg), b); }));
+}
+
+teken();
+start();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+</script>
+</body>
+</html>

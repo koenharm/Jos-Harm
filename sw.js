@@ -17,10 +17,10 @@ try {
   });
 } catch (e) { /* messaging niet beschikbaar */ }
 
-const CACHE_NAME = 'werkplaats-v106';
+const CACHE_NAME = 'werkplaats-v107';
 // Haardfoto's: één keer ophalen en bewaren, ook na een nieuwe versie van de app.
 const FOTO_CACHE = 'haardfotos';
-const APP_SHELL = ['./', './index.html', './manifest.json', './calculatie.html', './calculatie-manifest.json', './icon-192.png', './icon-512.png', './assets/front-gas-wide3.jpg', './assets/front-hout-wide.jpg', './assets/front-bio-wide.jpg', './assets/front-elek-wide.jpg'];
+const APP_SHELL = ['./', './index.html', './manifest.json', './calculatie.html', './calculatie-manifest.json', './klussen.html', './klussen-manifest.json', './klussen-192.png', './icon-192.png', './icon-512.png', './assets/front-gas-wide3.jpg', './assets/front-hout-wide.jpg', './assets/front-bio-wide.jpg', './assets/front-elek-wide.jpg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
