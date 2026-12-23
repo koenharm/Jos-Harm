@@ -5,7 +5,7 @@
 <meta name="omelette-owns-print">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>Werkplaats</title>
-<script>(function(){ try { if (window.name === 'jh-calc-only' || /calc-only/.test(location.hash) || /[?&]app=calc/.test(location.search) || (window.top !== window.self && /calculatie\.html/.test(window.parent.location.pathname))) { window.name = 'jh-calc-only'; document.documentElement.classList.add('calc-only'); } if (/[?&]weergave=1/.test(location.search)) document.documentElement.classList.add('hf-lezen'); } catch (e) {} })();</script>
+<script>(function(){ try { if (window.name === 'jh-calc-only' || /calc-only/.test(location.hash) || /[?&]app=calc/.test(location.search) || (window.top !== window.self && /calculatie\.html/.test(window.parent.location.pathname))) { window.name = 'jh-calc-only'; document.documentElement.classList.add('calc-only'); } if (/[?&]weergave=1/.test(location.search) || localStorage.getItem('werkplaats:beperkt') === '1') document.documentElement.classList.add('hf-lezen', 'calc-only'); } catch (e) {} })();</script>
 
 <!-- Cloud-sync (Firebase Realtime Database) — zorgt dat telefoon en computer dezelfde data zien -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -1015,6 +1015,8 @@
   .calc-tabs { display: none; }
   html.calc-only .calc-tabs { display: flex; gap: 4px; margin-bottom: 22px; border-bottom: 1px solid var(--hairline); }
   .calc-tabs button { background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; padding: 11px 14px; min-height: 44px; font: inherit; font-size: 14.5px; font-weight: 600; color: #6B6459; cursor: pointer; }
+  .calc-tabs .calc-uit { margin-left: auto; font-weight: 400; font-size: 13px; }
+  html.hf-lezen #data-warning-open { display: none; }
   .calc-tabs button[aria-current="page"] { color: var(--paper); border-bottom-color: var(--ember-dim); }
   .fireplace-card { overflow: hidden; }
   .hf-foto { position: relative; margin: -15px -16px 2px; aspect-ratio: 3 / 2; background: var(--panel-raised); }
@@ -3963,17 +3965,42 @@ try {
   }
 } catch (e) { console.error('Firebase init mislukt', e); }
 
-// ---------- Alleen kijken ----------
-// Deze gebruikers zien de haardendatabase, maar kunnen er niets in wijzigen.
-// Zelfde lijst staat in database.rules.json: die regels dwingen het echt af.
+// ---------- Beperkte gebruikers ----------
+// Zij zien alleen Calculatie en de Haardendatabase (die laatste zonder te kunnen
+// wijzigen). De rest wordt voor hen ook niet geladen. Dezelfde grenzen staan in
+// database.rules.json: die regels dwingen het echt af.
 // Zelf zien hoe dat eruitziet? Open index.html?weergave=1
-const HF_ALLEEN_LEZEN = ['jeroen@josharm.nl'];
+const BEPERKTE_GEBRUIKERS = ['jeroen@josharm.nl'];
+const BEPERKT_LEZEN = ['calculations-data', 'calc-prices', 'fireplace-catalog'];
+const BEPERKT_SCHRIJVEN = ['calculations-data', 'calc-prices'];
+const WEERGAVE_VOORBEELD = /[?&]weergave=1/.test(location.search);
+function isBeperktAccount(u) { return !!(u && BEPERKTE_GEBRUIKERS.includes(String(u.email || '').toLowerCase())); }
 function hfLezer() {
-  if (/[?&]weergave=1/.test(location.search)) return true;
-  const u = fbReady && window.firebase && firebase.auth ? firebase.auth().currentUser : null;
-  return !!(u && HF_ALLEEN_LEZEN.includes(String(u.email || '').toLowerCase()));
+  return WEERGAVE_VOORBEELD || isBeperktAccount(fbReady && window.firebase && firebase.auth ? firebase.auth().currentUser : null);
 }
-function magNietSchrijven(key) { return key === 'fireplace-catalog' && hfLezer(); }
+function magNietLezen(key) { return hfLezer() && !BEPERKT_LEZEN.includes(key); }
+function magNietSchrijven(key) { return hfLezer() && !BEPERKT_SCHRIJVEN.includes(key); }
+// Zet het scherm goed zodra bekend is wie er inlogt. Geeft false als de pagina herlaadt.
+function pasBeperkingToe(user) {
+  const html = document.documentElement;
+  let stond = false;
+  try { stond = localStorage.getItem('werkplaats:beperkt') === '1'; } catch (e) {}
+  if (isBeperktAccount(user)) {
+    try {
+      localStorage.setItem('werkplaats:beperkt', '1');
+      // Kopieën van andere onderdelen horen niet op dit apparaat te blijven staan.
+      Object.keys(localStorage).forEach(k => {
+        const m = k.match(/^werkplaats:(?:hist:)?([a-z]+-[a-z]+)$/);
+        if ((m && !BEPERKT_LEZEN.includes(m[1])) || k === 'werkplaats:localBackup') localStorage.removeItem(k);
+      });
+    } catch (e) {}
+  } else if (stond) {
+    try { localStorage.removeItem('werkplaats:beperkt'); } catch (e) {}
+    if (!WEERGAVE_VOORBEELD) { location.reload(); return false; }
+  }
+  if (hfLezer()) { html.classList.add('hf-lezen', 'calc-only'); calcAppModus(); }
+  return true;
+}
 
 // ---------- Inloggen ----------
 // Eén keer inloggen per apparaat: Firebase onthoudt de sessie (ook in de
@@ -4019,7 +4046,7 @@ const authReady = new Promise((resolve) => {
     } catch (e) { toonFout(foutTekst(e)); }
   });
   firebase.auth().onAuthStateChanged((user) => {
-    document.documentElement.classList.toggle('hf-lezen', hfLezer());
+    if (user && !pasBeperkingToe(user)) return;
     const rij = document.getElementById('sidebar-user');
     if (user) {
       loginScreen.classList.remove('open');
@@ -4224,7 +4251,7 @@ function mergeJson(key, remoteVal) {
 const pendingWrite = {};
 let fbLastAck = 0;
 function listenRemote(key, onChange) {
-  if (!fbReady) return;
+  if (!fbReady || magNietLezen(key)) return;
   fbDb.ref('werkplaats/' + key).on('value', (snap) => {
     const val = snap.val();
     if (val === null || val === undefined) return;
@@ -4250,6 +4277,11 @@ async function registerPushToken() {
     if (!fbReady || !firebase.messaging || VAPID_KEY === "VUL_HIER_IN" || firebaseConfig.messagingSenderId === "VUL_HIER_IN") return;
     const reg = await navigator.serviceWorker.ready;
     const messaging = firebase.messaging();
+    if (hfLezer()) {
+      // Taakherinneringen zijn niet voor deze gebruiker: aanmelding intrekken.
+      if (!WEERGAVE_VOORBEELD) { await messaging.getToken({ vapidKey: VAPID_KEY, serviceWorkerRegistration: reg }); await messaging.deleteToken(); }
+      return;
+    }
     const token = await messaging.getToken({ vapidKey: VAPID_KEY, serviceWorkerRegistration: reg });
     if (token) {
       await fbDb.ref('werkplaats/fcmTokens/' + token).set(true);
@@ -4322,6 +4354,7 @@ async function writeHistory(key, prevValue, force) {
   } catch (e) { console.warn('Geschiedenis opslaan mislukt', e); }
 }
 async function maybeDailyBackup() {
+  if (hfLezer()) return; // zou een onvolledige back-up over de goede heen zetten
   const today = new Date().toISOString().slice(0, 10);
   try { if (localStorage.getItem('werkplaats:lastBackup') === today) return; } catch (e) {}
   const data = {};
@@ -4370,6 +4403,7 @@ function withTimeout(p, ms, label) {
   });
 }
 async function storageGet(key) {
+  if (magNietLezen(key)) throw new Error('not found');
   if (fbReady) {
     let laatste = null;
     for (let i = 0; i < 3; i++) {
@@ -4442,7 +4476,7 @@ async function loadJson(key, fallback) {
 }
 async function storageSet(key, value, opts) {
   opts = opts || {};
-  if (magNietSchrijven(key)) throw new Error('je kunt de haardendatabase alleen bekijken');
+  if (magNietSchrijven(key)) throw new Error('dit onderdeel kun je niet wijzigen');
   if (guarded(key)) {
     if (dataLoadOk[key] !== true) {
       showDataWarning('Opslaan geblokkeerd: \u201c' + dataName(key) + '\u201d is bij het openen niet goed geladen. Sluit de app en open hem opnieuw met internet, dan blijft alles behouden.');
@@ -13872,7 +13906,7 @@ function closeCalcEditor() {
 async function saveCalcDraftSilently() {
   const calc = window.__editingCalc;
   if (!calc || !editingCalcId) return;
-  if (!calc.clientName) {
+  if (!calc.clientName && !(calc.clientId && magNietLezen('clients-data'))) {
     const c = clients.find(x => x.id === calc.clientId);
     calc.clientName = c ? c.name : 'Naamloze berekening (concept)';
   }
@@ -14141,11 +14175,12 @@ document.getElementById('calc-client-name').addEventListener('input', (e) => {
   const calc = window.__editingCalc;
   if (!calc) return;
   calc.clientName = e.target.value.trim();
-  if (calc.clientId) { const c = clients.find(x => x.id === calc.clientId); if (!c || c.name !== calc.clientName) calc.clientId = ''; }
+  if (calc.clientId && !magNietLezen('clients-data')) { const c = clients.find(x => x.id === calc.clientId); if (!c || c.name !== calc.clientName) calc.clientId = ''; }
   calcUpdateClientSummary(calc);
 });
 document.getElementById('calc-date').addEventListener('change', (e) => { window.__editingCalc.date = e.target.value; });
-if (document.documentElement.classList.contains('calc-only')) {
+function calcAppModus() {
+  if (document.querySelector('.calc-tabs')) return;
   document.title = 'Calculatie — Jos Harm';
   // De losse calculatie-app heeft geen menu: twee tabbladen bovenaan.
   const tabs = document.createElement('nav');
@@ -14156,11 +14191,17 @@ if (document.documentElement.classList.contains('calc-only')) {
     b.addEventListener('click', () => { if (b.getAttribute('aria-current') !== 'page') document.querySelector('.nav-item[data-view="' + view + '"]').click(); });
     tabs.appendChild(b);
   });
+  const uit = document.createElement('button');
+  uit.type = 'button'; uit.className = 'calc-uit';
+  if (WEERGAVE_VOORBEELD) { uit.textContent = 'Voorbeeld sluiten'; uit.addEventListener('click', () => { location.href = 'index.html'; }); }
+  else { uit.textContent = 'Uitloggen'; uit.addEventListener('click', () => document.getElementById('logout-btn').click()); }
+  tabs.appendChild(uit);
   document.querySelector('.main').prepend(tabs);
-  const markeer = (view) => tabs.querySelectorAll('button').forEach(b => { if (b.dataset.tab === view) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  const markeer = (view) => tabs.querySelectorAll('[data-tab]').forEach(b => { if (b.dataset.tab === view) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   document.querySelectorAll('.nav-item').forEach(n => n.addEventListener('click', () => markeer(n.dataset.view)));
   setTimeout(() => { const nav = document.querySelector('.nav-item[data-view="calculatie"]'); if (nav) nav.click(); }, 0);
 }
+if (document.documentElement.classList.contains('calc-only')) calcAppModus();
 document.getElementById('calc-title').addEventListener('input', (e) => {
   const calc = window.__editingCalc;
   if (!calc) return;
